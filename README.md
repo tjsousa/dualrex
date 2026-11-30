@@ -1,7 +1,7 @@
 # DualRex
 
 A menu-bar app that turns a DualSense (or any extended gamepad) into a keyboard for
-terminal and coding-agent work on macOS: [Rex](https://rex.superlogical.com) panes and
+terminal and coding-agent work on macOS: Rex (by Superlogical) panes and
 tabs, Claude Code, Wispr Flow push-to-talk, and Shoji window switching.
 
 Hold **L2** to switch every button to its second key.
