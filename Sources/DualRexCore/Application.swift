@@ -42,7 +42,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
 
     public func refresh() {
         engine.apply(provider.currentLayout())
-        let trusted = CGPreflightPostEventAccess()
+        let trusted = Self.accessAllowed
         let ready = trusted && engine.connected != nil && engine.enabled
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
@@ -126,7 +126,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         if trusted { accessWatch?.invalidate(); accessWatch = nil; return }
         guard accessWatch == nil else { return }
         accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            if CGPreflightPostEventAccess() { self?.refresh() }
+            if Self.accessAllowed { self?.refresh() }
         }
     }
 
@@ -169,7 +169,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
     @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }
     @objc private func requestAccess() {
-        CGRequestPostEventAccess()
+        Self.askForAccess()
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
     @objc private func openBluetooth() {
@@ -194,6 +194,14 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
                 } catch { Self.notice("Cannot import layout", error.localizedDescription) }
             }
         } catch { Self.notice("Cannot import layout", error.localizedDescription) }
+    }
+
+    /// The Accessibility API's own check, which reflects a grant without relaunching
+    /// (CGPreflightPostEventAccess keeps its first answer for the life of the process).
+    public static var accessAllowed: Bool { AXIsProcessTrusted() }
+    /// Shows macOS's prompt, which also adds DualRex to the Accessibility list.
+    public static func askForAccess() {
+        _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
     }
 
     public static func notice(_ title: String, _ detail: String) {
