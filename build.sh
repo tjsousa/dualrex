@@ -19,9 +19,11 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleVersion</key><string>${VERSION:-0.1.0}</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
 </dict></plist>
 EOF
 for bundle in "$(swift build --disable-sandbox $flags --show-bin-path)"/*.bundle; do
     [ ! -d "$bundle" ] || cp -R "$bundle" "$app/Contents/Resources/"
 done
+cp Resources/AppIcon.icns "$app/Contents/Resources/"
 echo "built $app (unsigned local build)"
