@@ -44,7 +44,8 @@ README works without a licence.
 > Anyway** (it shows for about an hour after the blocked launch). Each update may need
 > Accessibility allowed again.
 
-On first launch, grant **Accessibility** access (System Settings → Privacy & Security →
+The first line of DualRex's menu shows what's missing (Accessibility, a controller) and opens the
+right settings; the menu-bar icon turns bold once it's ready. On first launch, grant **Accessibility** access (System Settings → Privacy & Security →
 Accessibility), since DualRex sends key presses to other apps. Use the menu to turn it off
 while gaming, or to launch it at login.
 

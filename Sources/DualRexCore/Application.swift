@@ -17,7 +17,8 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public var onLayoutsChanged: (() -> Void)?
     public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let status = NSMenuItem(title: "", action: #selector(openAccessibility), keyEquivalent: "")
+    private let status = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var accessWatch: Timer?
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private var observers: [NSObjectProtocol] = []
@@ -42,12 +43,12 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public func refresh() {
         engine.apply(provider.currentLayout())
         let trusted = CGPreflightPostEventAccess()
-        item.button?.image = Self.statusImage
-        item.button?.appearsDisabled = !engine.enabled || engine.connected == nil || !trusted
-        item.button?.toolTip = "DualRex"
-        status.title = !trusted ? "Allow Accessibility access…" : engine.connected.map { "\($0) connected" } ?? "No controller connected"
-        status.image = NSImage(systemSymbolName: trusted ? (engine.connected == nil ? "gamecontroller" : "gamecontroller.fill") : "exclamationmark.triangle", accessibilityDescription: nil)
-        status.target = trusted ? nil : self
+        let ready = trusted && engine.connected != nil && engine.enabled
+        item.button?.image = ready ? Self.activeImage : Self.idleImage
+        item.button?.appearsDisabled = !ready
+        showStatus(trusted: trusted)
+        item.button?.toolTip = "DualRex · \(status.title)"
+        watchAccess(trusted)
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
@@ -83,20 +84,51 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             + [settingsItem, .separator(), NSMenuItem(title: "Quit DualRex", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
-    /// The app icon's sound-bar arc, drawn as a template so it follows the menu bar's colour.
-    public static let statusImage: NSImage = {
+    /// The app icon's sound-bar arc, drawn as a template so it follows the menu bar's colour:
+    /// bold when DualRex is sending keys, thin when it's paused or waiting on setup.
+    public static let activeImage = glyph(width: 1.4)
+    public static let idleImage = glyph(width: 0.95)
+
+    static func glyph(width: CGFloat) -> NSImage {
         let bars: [(top: CGFloat, bottom: CGFloat)] = [(5, 15.5), (3.5, 12), (4, 12.5), (5.5, 11), (6, 10.5), (5.5, 11), (3.5, 12), (4, 12.5), (5, 15.5)]
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             NSColor.black.setFill()
             for (i, bar) in bars.enumerated() {
-                let x = 1.5 + CGFloat(i) * 1.75
-                NSBezierPath(roundedRect: NSRect(x: x, y: 18 - bar.bottom, width: 1.25, height: bar.bottom - bar.top), xRadius: 0.625, yRadius: 0.625).fill()
+                let x = 2.125 + CGFloat(i) * 1.75 - width / 2
+                NSBezierPath(roundedRect: NSRect(x: x, y: 18 - bar.bottom, width: width, height: bar.bottom - bar.top),
+                             xRadius: width / 2, yRadius: width / 2).fill()
             }
             return true
         }
         image.isTemplate = true; image.accessibilityDescription = "DualRex"
         return image
-    }()
+    }
+
+    /// The first menu line is a setup checklist: whatever is missing, with the action that fixes it.
+    private func showStatus(trusted: Bool) {
+        let controller = engine.connected
+        let (title, detail, symbol, color, action): (String, String, String, NSColor, Selector?) =
+            !trusted ? ("Allow Accessibility…", "Needed to send keys. DualRex picks it up as soon as it's on.",
+                        "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
+            : controller == nil ? ("Connect a controller", "Accessibility allowed · pair one in Bluetooth settings",
+                                   "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
+            : !engine.enabled ? ("Paused", "\(controller!) · Accessibility allowed", "pause.circle.fill", .secondaryLabelColor, nil)
+            : ("Ready", "\(controller!) · Accessibility allowed", "checkmark.circle.fill", .systemGreen, nil)
+        status.title = title
+        if #available(macOS 14.4, *) { status.subtitle = detail } else { status.toolTip = detail }
+        status.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(paletteColors: [color]))
+        status.action = action; status.target = action == nil ? nil : self
+    }
+
+    /// While Accessibility is off, check every couple of seconds so the menu and icon update by themselves.
+    private func watchAccess(_ trusted: Bool) {
+        if trusted { accessWatch?.invalidate(); accessWatch = nil; return }
+        guard accessWatch == nil else { return }
+        accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            if CGPreflightPostEventAccess() { self?.refresh() }
+        }
+    }
 
     public static func action(_ title: String, _ symbol: String, _ selector: Selector, _ target: AnyObject) -> NSMenuItem {
         let entry = NSMenuItem(title: title, action: selector, keyEquivalent: "")
@@ -136,8 +168,12 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
     @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }
-    @objc private func openAccessibility() {
+    @objc private func requestAccess() {
+        CGRequestPostEventAccess()
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+    @objc private func openBluetooth() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!)
     }
     @objc private func importLayout() {
         let alert = NSAlert()
@@ -165,5 +201,5 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true); alert.runModal()
     }
 
-    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+    deinit { accessWatch?.invalidate(); observers.forEach(NotificationCenter.default.removeObserver) }
 }
