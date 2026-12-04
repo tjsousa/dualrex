@@ -68,10 +68,10 @@ after each rebuild, because the unsigned app's identity changes.
 
 ## Layouts
 
-Choose **Layout** in the menu to switch by hand. **Import layout from URL…** accepts
+Pick a layout in the menu (⌘1–⌘9 while it's open). **Manage Layouts → Import from URL…** accepts
 an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
 validated, saved and selected; duplicate IDs get a new ID so existing files survive.
-**Reveal layouts folder** opens `~/Library/Application Support/DualRex/Layouts`.
+**Show Layouts Folder** opens `~/Library/Application Support/DualRex/Layouts`.
 Files edited by hand are reloaded when the menu opens. Invalid files are skipped
 with a notice. The bundled default is always available.
 
@@ -87,6 +87,16 @@ Layouts are freely readable, editable and shareable JSON. The free app ignores
 `apps`; Pro can use those bundle IDs for automatic switching. Both builds share
 the free menu through `DualRexCore.DualRexApplication`, so licence fallback keeps
 the same layout import and manual selection behavior.
+
+## DualRex Pro
+
+The released app includes optional paid features, unlocked with a licence key from **Unlock
+DualRex Pro…** in the menu:
+- **Edit Layouts**: press a controller button, then the keys it should send.
+- **Automatic**: switch layout with the app in front, using each layout's `apps` list.
+- **Automatic updates.**
+
+Everything else, including layout files, import and manual switching, is free and open source.
 
 ## Trademarks
 

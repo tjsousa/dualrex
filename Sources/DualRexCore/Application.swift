@@ -6,11 +6,19 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public let store: LayoutStore
     public let engine: MappingEngine
     public var provider: LayoutProvider
-    public var additionalItems: [NSMenuItem] = []
+    /// Pro hooks: a choice above the layouts (e.g. Automatic), whether it is active, extra layout
+    /// tools, extra settings, and one item next to the cheatsheet (e.g. Unlock Pro).
+    public var layoutChoices: [NSMenuItem] = []
+    public var choiceActive: () -> Bool = { false }
+    public var onSelectLayout: (() -> Void)?
+    public var layoutTools: [NSMenuItem] = []
+    public var settingsItems: [NSMenuItem] = []
+    public var extraItems: [NSMenuItem] = []
     public var onLayoutsChanged: (() -> Void)?
+    public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let status = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let toggle = NSMenuItem(title: "Enabled", action: #selector(toggleEnabled), keyEquivalent: "e")
+    private let status = NSMenuItem(title: "", action: #selector(openAccessibility), keyEquivalent: "")
+    private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private var observers: [NSObjectProtocol] = []
     private var shownNotices: Set<String> = []
@@ -33,25 +41,68 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
 
     public func refresh() {
         engine.apply(provider.currentLayout())
-        item.button?.image = NSImage(systemSymbolName: engine.enabled ? "gamecontroller.fill" : "gamecontroller", accessibilityDescription: "DualRex")
-        status.title = engine.connected.map { "\($0) connected" } ?? "No controller"
-        if !CGPreflightPostEventAccess() { status.title = "Needs Accessibility access" }
-        toggle.state = engine.enabled ? .on : .off
+        let trusted = CGPreflightPostEventAccess()
+        item.button?.image = Self.statusImage
+        item.button?.appearsDisabled = !engine.enabled || engine.connected == nil || !trusted
+        item.button?.toolTip = "DualRex"
+        status.title = !trusted ? "Allow Accessibility access…" : engine.connected.map { "\($0) connected" } ?? "No controller connected"
+        status.image = NSImage(systemSymbolName: trusted ? (engine.connected == nil ? "gamecontroller" : "gamecontroller.fill") : "exclamationmark.triangle", accessibilityDescription: nil)
+        status.target = trusted ? nil : self
+        toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        let layouts = NSMenuItem(title: "Layout: \(engine.layout.name)", action: nil, keyEquivalent: "")
-        let submenu = NSMenu()
-        for layout in store.layouts {
-            let choice = NSMenuItem(title: layout.name, action: #selector(selectLayout), keyEquivalent: "")
-            choice.target = self; choice.representedObject = layout.id
-            choice.state = layout.id == engine.layout.id ? .on : .off
-            submenu.addItem(choice)
+
+        let automatic = choiceActive()
+        let layouts = store.layouts.enumerated().map { index, layout in
+            let choice = NSMenuItem(title: layout.name, action: #selector(selectLayout), keyEquivalent: index < 9 ? "\(index + 1)" : "")
+            choice.target = self; choice.representedObject = layout.id; choice.indentationLevel = 1
+            choice.state = !automatic && layout.id == engine.layout.id ? .on : .off
+            return choice
         }
-        layouts.submenu = submenu
-        let importItem = NSMenuItem(title: "Import layout from URL…", action: #selector(importLayout), keyEquivalent: "")
-        let reveal = NSMenuItem(title: "Reveal layouts folder", action: #selector(revealLayouts), keyEquivalent: "")
-        for entry in [toggle, login, importItem, reveal] { entry.target = self }
-        item.menu?.items = [status, .separator(), toggle, login, layouts, importItem, reveal]
-            + additionalItems + [.separator(), NSMenuItem(title: "Quit DualRex", action: #selector(NSApp.terminate), keyEquivalent: "q")]
+        layoutChoices.forEach { $0.indentationLevel = 1 }
+        let tools = NSMenu()
+        for entry in layoutTools + [
+            Self.action("Import from URL…", "square.and.arrow.down", #selector(importLayout), self),
+            Self.action("Show Layouts Folder", "folder", #selector(revealLayouts), self)] { tools.addItem(entry) }
+        let more = NSMenuItem(title: "Manage Layouts", action: nil, keyEquivalent: ""); more.submenu = tools
+        more.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
+        more.indentationLevel = 1
+
+        let settings = NSMenu()
+        for entry in [login] + settingsItems { settings.addItem(entry) }
+        let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
+        settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        for entry in [toggle, login] { entry.target = self }
+        toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
+
+        item.menu?.items = [status, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
+            toggle, Self.action("Controls Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)] + extraItems
+            + [settingsItem, .separator(), NSMenuItem(title: "Quit DualRex", action: #selector(NSApp.terminate), keyEquivalent: "q")]
+    }
+
+    /// The app icon's sound-bar arc, drawn as a template so it follows the menu bar's colour.
+    public static let statusImage: NSImage = {
+        let bars: [(top: CGFloat, bottom: CGFloat)] = [(5, 15.5), (3.5, 12), (4, 12.5), (5.5, 11), (6, 10.5), (5.5, 11), (3.5, 12), (4, 12.5), (5, 15.5)]
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+            for (i, bar) in bars.enumerated() {
+                let x = 1.5 + CGFloat(i) * 1.75
+                NSBezierPath(roundedRect: NSRect(x: x, y: 18 - bar.bottom, width: 1.25, height: bar.bottom - bar.top), xRadius: 0.625, yRadius: 0.625).fill()
+            }
+            return true
+        }
+        image.isTemplate = true; image.accessibilityDescription = "DualRex"
+        return image
+    }()
+
+    public static func action(_ title: String, _ symbol: String, _ selector: Selector, _ target: AnyObject) -> NSMenuItem {
+        let entry = NSMenuItem(title: title, action: selector, keyEquivalent: "")
+        entry.target = target; entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        return entry
+    }
+
+    static func header(_ title: String) -> NSMenuItem {
+        if #available(macOS 14, *) { return .sectionHeader(title: title) }
+        return NSMenuItem(title: title, action: nil, keyEquivalent: "")
     }
 
     public func reloadLayouts() {
@@ -77,9 +128,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         refresh()
     }
     @objc private func selectLayout(_ sender: NSMenuItem) {
-        if let id = sender.representedObject as? String { store.select(id); refresh() }
+        if let id = sender.representedObject as? String { store.select(id); onSelectLayout?(); refresh() }
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
+    @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }
+    @objc private func openAccessibility() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
     @objc private func importLayout() {
         let alert = NSAlert()
         alert.messageText = "Import layout from URL"
