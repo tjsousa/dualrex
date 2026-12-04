@@ -44,9 +44,13 @@ only exists on the DualSense. The layout is
 brew install --cask tjsousa/cask/dualrex
 ```
 
-The cask installs the signed, notarized release, which also contains the optional paid Pro
+The cask installs the released app, which also contains the optional paid Pro
 features (layout editor, automatic per-app layouts, automatic updates). Everything in this
 README works without a licence.
+
+> **Beta:** releases aren't notarized by Apple yet. The first time you open DualRex, macOS
+> blocks it: go to System Settings → Privacy & Security and click **Open Anyway**. Each update
+> may need Accessibility allowed again.
 
 On first launch, grant **Accessibility** access (System Settings → Privacy & Security →
 Accessibility), since DualRex sends key presses to other apps. Use the menu to turn it off
