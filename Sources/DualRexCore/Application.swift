@@ -73,14 +73,15 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         more.indentationLevel = 1
 
         let settings = NSMenu()
-        for entry in [login] + settingsItems { settings.addItem(entry) }
+        let cheatsheet = Self.action("Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)
+        for entry in [login] + settingsItems + [.separator(), cheatsheet] { settings.addItem(entry) }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
         toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
 
         item.menu?.items = [status, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
-            toggle, Self.action("Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)] + extraItems
+            toggle] + extraItems
             + [settingsItem, .separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
