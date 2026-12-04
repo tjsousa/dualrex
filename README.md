@@ -23,7 +23,7 @@ Hold **L2** to switch every button to its second key.
 | Right stick | flick between Shoji windows | |
 
 Rex shortcuts use Hyper (Ctrl+Option+Cmd); bind them in Rex to match. The mapping lives in
-`Sources/DualRex/Mapping.swift`.
+`Sources/DualRexCore/Layouts/rex-claude.json`; the engine is in `DualRexCore`.
 
 ## Install
 
@@ -35,8 +35,12 @@ Then grant **Accessibility** access when asked (System Settings → Privacy & Se
 DualRex sends key presses to other apps. Use the menu to turn it off while gaming, or to
 launch it at login.
 
-Builds signed only ad hoc lose that access on every rebuild; `build.sh` uses your Apple
-Development certificate when you have one.
+`build.sh` produces an unsigned local app and does not use signing identities.
+Accessibility access may need granting again after rebuilding.
+
+`DualRexCore` exports the Codable layout model, JSON validation, mapping engine and
+`LayoutProvider.currentLayout()` extension point. Run `swift test --disable-sandbox`
+to check the default mapping and key lifecycle.
 
 ## License
 

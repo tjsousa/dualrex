@@ -1,13 +1,12 @@
 #!/bin/sh
-# Builds DualRex.app. Signs with your Apple Development identity if you have one
-# (keeps Accessibility access across rebuilds), otherwise ad hoc.
+# Builds an unsigned local DualRex.app. Distribution signing is a separate step.
 set -e
 cd "$(dirname "$0")"
-flags="-c release --arch arm64 --arch x86_64"
-swift build $flags
+flags="-debug-info-format none -c release --arch arm64 --arch x86_64"
+swift build --disable-sandbox $flags
 app=build/DualRex.app
-rm -rf "$app" && mkdir -p "$app/Contents/MacOS"
-cp "$(swift build $flags --show-bin-path)/DualRex" "$app/Contents/MacOS/"
+rm -rf "$app" && mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$(swift build --disable-sandbox $flags --show-bin-path)/DualRex" "$app/Contents/MacOS/"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -22,6 +21,7 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>LSUIElement</key><true/>
 </dict></plist>
 EOF
-identity=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')
-codesign --force --options runtime --sign "${identity:--}" "$app"
-echo "built $app (signed: ${identity:-ad hoc})"
+for bundle in "$(swift build --disable-sandbox $flags --show-bin-path)"/*.bundle; do
+    [ ! -d "$bundle" ] || cp -R "$bundle" "$app/Contents/Resources/"
+done
+echo "built $app (unsigned local build)"

@@ -4,5 +4,11 @@ import PackageDescription
 let package = Package(
     name: "DualRex",
     platforms: [.macOS(.v13)],
-    targets: [.executableTarget(name: "DualRex")]
+    products: [.library(name: "DualRexCore", targets: ["DualRexCore"]),
+               .executable(name: "DualRex", targets: ["DualRex"])],
+    targets: [
+        .target(name: "DualRexCore", resources: [.copy("Layouts")]),
+        .executableTarget(name: "DualRex", dependencies: ["DualRexCore"]),
+        .testTarget(name: "DualRexCoreTests", dependencies: ["DualRexCore"])
+    ]
 )

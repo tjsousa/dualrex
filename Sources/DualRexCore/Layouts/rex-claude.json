@@ -1,0 +1,327 @@
+{
+  "id": "rex-claude",
+  "name": "Rex + Claude",
+  "apps": [],
+  "bindings": [
+    {
+      "button": "cross",
+      "key": {
+        "code": 36,
+        "modifiers": []
+      },
+      "repeats": false,
+      "l2": {
+        "code": 17,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "longPress": {
+        "key": {
+          "code": 36,
+          "modifiers": [
+            "control"
+          ]
+        },
+        "after": 0.4
+      }
+    },
+    {
+      "button": "circle",
+      "key": {
+        "code": 53,
+        "modifiers": []
+      },
+      "repeats": false,
+      "l2": {
+        "code": 13,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "square",
+      "key": {
+        "code": 51,
+        "modifiers": []
+      },
+      "repeats": true,
+      "l2": {
+        "code": 7,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "triangle",
+      "key": {
+        "code": 9,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 5,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "left",
+      "key": {
+        "code": 123,
+        "modifiers": []
+      },
+      "repeats": true,
+      "l2": {
+        "code": 4,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "right",
+      "key": {
+        "code": 124,
+        "modifiers": []
+      },
+      "repeats": true,
+      "l2": {
+        "code": 37,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "up",
+      "key": {
+        "code": 126,
+        "modifiers": []
+      },
+      "repeats": true,
+      "l2": {
+        "code": 0,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "down",
+      "key": {
+        "code": 125,
+        "modifiers": []
+      },
+      "repeats": true,
+      "l2": {
+        "code": 1,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "l1",
+      "key": {
+        "code": 38,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 32,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "r1",
+      "key": {
+        "code": 40,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 15,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "options",
+      "key": {
+        "code": 46,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 3,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "create",
+      "key": {
+        "code": 8,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 6,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "l3",
+      "key": {
+        "code": 31,
+        "modifiers": [
+          "option",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 35,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "r3",
+      "key": {
+        "code": 53,
+        "modifiers": [
+          "option"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 14,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "r2",
+      "key": {
+        "code": 53,
+        "modifiers": [
+          "shift",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 2,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      }
+    },
+    {
+      "button": "touchpad",
+      "key": {
+        "code": 49,
+        "modifiers": [
+          "shift",
+          "command"
+        ]
+      },
+      "repeats": false
+    }
+  ],
+  "scroll": true,
+  "flick": {
+    "left": {
+      "code": 33,
+      "modifiers": [
+        "control",
+        "option"
+      ]
+    },
+    "right": {
+      "code": 30,
+      "modifiers": [
+        "control",
+        "option"
+      ]
+    },
+    "down": {
+      "code": 50,
+      "modifiers": [
+        "control",
+        "option"
+      ]
+    },
+    "up": {
+      "code": 50,
+      "modifiers": [
+        "control",
+        "option",
+        "shift"
+      ]
+    }
+  }
+}
