@@ -28,6 +28,13 @@ Rex shortcuts use Hyper (Ctrl+Option+Cmd); bind them in Rex to match. The mappin
 ## Install
 
 ```sh
+brew install --cask tjsousa/cask/dualrex
+```
+
+The cask installs the signed release, which includes the optional Pro features. To build the
+free app from source instead:
+
+```sh
 ./build.sh && cp -R build/DualRex.app /Applications/
 ```
 
@@ -66,5 +73,5 @@ modifier. Long press and repeat cannot be enabled together. Repeat starts after
 Layouts are freely readable, editable and shareable JSON. The free app ignores
 `apps`; Pro can use those bundle IDs for automatic switching. Both builds share
 the free menu through `DualRexCore.DualRexApplication`, so licence fallback keeps
-the same layout import and manual selection behavior. Sparkle will only be added
-to the Pro build, in the later distribution step.
+the same layout import and manual selection behavior. Automatic updates (Sparkle) ship only
+in the released Pro build; this source build has none.
