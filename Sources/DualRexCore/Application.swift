@@ -58,6 +58,10 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             choice.state = !automatic && layout.id == engine.layout.id ? .on : .off
             return choice
         }
+        // Reused items still sit in the previous refresh's menus; AppKit aborts if they're added twice.
+        for entry in [status, toggle, login] + layoutChoices + layoutTools + settingsItems + extraItems {
+            entry.menu?.removeItem(entry)
+        }
         layoutChoices.forEach { $0.indentationLevel = 1 }
         let tools = NSMenu()
         for entry in layoutTools + [
