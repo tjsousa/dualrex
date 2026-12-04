@@ -1,10 +1,22 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="DualRex icon"></p>
+
 # DualRex
 
-A menu-bar app that turns a DualSense (or any extended gamepad) into a keyboard for
-terminal and coding-agent work on macOS: Rex (by Superlogical) panes and
-tabs, Claude Code, Wispr Flow push-to-talk, and Shoji window switching.
+A macOS menu-bar app that turns a DualSense™ wireless controller, or any game controller
+macOS supports, into a keyboard for terminal and coding-agent work.
 
-Hold **L2** to switch every button to its second key.
+The default layout drives:
+- [Rex](https://www.superlogical.com/rex), the terminal multiplexer by Superlogical: panes, tabs and sessions;
+- [Claude Code](https://claude.com/claude-code) ([docs](https://code.claude.com/docs)), running in Rex;
+- [rex-open](https://github.com/HaydenMeloche/rex-open), Rex's file and directory picker;
+- [Ghostty](https://ghostty.org)'s quick terminal;
+- [Wispr Flow](https://wisprflow.ai) push-to-talk and hands-free dictation;
+- [Shoji](https://shojimac.com) window switching.
+
+## Controls
+
+Hold **L2** to switch every button to its second key. Printable version:
+[docs/cheatsheet.pdf](docs/cheatsheet.pdf).
 
 | Button | Key | With L2 |
 |---|---|---|
@@ -14,16 +26,17 @@ Hold **L2** to switch every button to its second key.
 | Triangle | View Activity | Go to Anything |
 | D-pad | arrows (repeat) | panes ←/→, sessions ↑/↓ |
 | L1 / R1 | previous / next tab | move tab forward / split right |
-| Options | Claude mode (Shift+Tab) | float pane |
+| Options | Claude Code mode (Shift+Tab) | float pane |
 | Create | copy | zoom pane |
 | L3 / R3 | rex-open picker / Ghostty quick terminal | Insert Path… / Go to Directory… |
-| R2 (hold) | Wispr push-to-talk | split down |
-| Touchpad | Wispr hands-free | |
+| R2 (hold) | Wispr Flow push-to-talk | split down |
+| Touchpad | Wispr Flow hands-free | |
 | Left stick | scroll | |
 | Right stick | flick between Shoji windows | |
 
-Rex shortcuts use Hyper (Ctrl+Option+Cmd); bind them in Rex to match. The mapping lives in
-`Sources/DualRexCore/Layouts/rex-claude.json`; the engine is in `DualRexCore`.
+Rex shortcuts use Hyper (Ctrl+Option+Cmd); bind them in Rex to match. The touchpad button
+only exists on the DualSense. The layout is
+[`Sources/DualRexCore/Layouts/rex-claude.json`](Sources/DualRexCore/Layouts/rex-claude.json).
 
 ## Install
 
@@ -31,27 +44,32 @@ Rex shortcuts use Hyper (Ctrl+Option+Cmd); bind them in Rex to match. The mappin
 brew install --cask tjsousa/cask/dualrex
 ```
 
-The cask installs the signed release, which includes the optional Pro features. To build the
-free app from source instead:
+The cask installs the signed, notarized release, which also contains the optional paid Pro
+features (layout editor, automatic per-app layouts, automatic updates). Everything in this
+README works without a licence.
+
+On first launch, grant **Accessibility** access (System Settings → Privacy & Security →
+Accessibility), since DualRex sends key presses to other apps. Use the menu to turn it off
+while gaming, or to launch it at login.
+
+## Run from source
+
+Requires macOS 13 or later and Xcode 15 or later (Swift 5.9).
 
 ```sh
-./build.sh && cp -R build/DualRex.app /Applications/
+git clone https://github.com/tjsousa/dualrex.git
+cd dualrex
+./build.sh                                # builds build/DualRex.app, unsigned
+cp -R build/DualRex.app /Applications/
+open /Applications/DualRex.app
+swift test --disable-sandbox              # default mapping and key handling
 ```
 
-Then grant **Accessibility** access when asked (System Settings → Privacy & Security), since
-DualRex sends key presses to other apps. Use the menu to turn it off while gaming, or to
-launch it at login.
+The source build has no automatic updates. macOS may ask for Accessibility access again
+after each rebuild, because the unsigned app's identity changes.
 
-`build.sh` produces an unsigned local app and does not use signing identities.
-Accessibility access may need granting again after rebuilding.
-
-`DualRexCore` exports the Codable layout model, JSON validation, mapping engine and
-`LayoutProvider.currentLayout()` extension point. Run `swift test --disable-sandbox`
-to check the default mapping and key lifecycle.
-
-## License
-
-MIT
+`DualRexCore` exports the Codable layout model, JSON validation, the mapping engine and the
+`LayoutProvider.currentLayout()` extension point.
 
 ## Layouts
 
@@ -73,5 +91,15 @@ modifier. Long press and repeat cannot be enabled together. Repeat starts after
 Layouts are freely readable, editable and shareable JSON. The free app ignores
 `apps`; Pro can use those bundle IDs for automatic switching. Both builds share
 the free menu through `DualRexCore.DualRexApplication`, so licence fallback keeps
-the same layout import and manual selection behavior. Automatic updates (Sparkle) ship only
-in the released Pro build; this source build has none.
+the same layout import and manual selection behavior.
+
+## Trademarks
+
+DualSense, DualShock and PlayStation are trademarks or registered trademarks of Sony
+Interactive Entertainment Inc. Rex, Claude Code, Ghostty, Wispr Flow and Shoji are the
+property of their owners. DualRex is an independent project, not affiliated with, endorsed
+or sponsored by Sony Interactive Entertainment or any of them.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
