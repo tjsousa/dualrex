@@ -66,9 +66,9 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         layoutChoices.forEach { $0.indentationLevel = 1 }
         let tools = NSMenu()
         for entry in layoutTools + [
-            Self.action("Import from URL…", "square.and.arrow.down", #selector(importLayout), self),
-            Self.action("Show Layouts Folder", "folder", #selector(revealLayouts), self)] { tools.addItem(entry) }
-        let more = NSMenuItem(title: "Manage Layouts", action: nil, keyEquivalent: ""); more.submenu = tools
+            Self.action("Import…", "square.and.arrow.down", #selector(importLayout), self),
+            Self.action("Show in Finder", "folder", #selector(revealLayouts), self)] { tools.addItem(entry) }
+        let more = NSMenuItem(title: "Manage", action: nil, keyEquivalent: ""); more.submenu = tools
         more.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
         more.indentationLevel = 1
 
@@ -80,8 +80,8 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
 
         item.menu?.items = [status, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
-            toggle, Self.action("Controls Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)] + extraItems
-            + [settingsItem, .separator(), NSMenuItem(title: "Quit DualRex", action: #selector(NSApp.terminate), keyEquivalent: "q")]
+            toggle, Self.action("Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)] + extraItems
+            + [settingsItem, .separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
     /// The app icon's sound-bar arc, drawn as a template so it follows the menu bar's colour:
@@ -107,13 +107,11 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     /// The first menu line is a setup checklist: whatever is missing, with the action that fixes it.
     private func showStatus(trusted: Bool) {
         let controller = engine.connected
-        let (title, detail, symbol, color, action): (String, String, String, NSColor, Selector?) =
-            !trusted ? ("Allow Accessibility…", "Needed to send keys. DualRex picks it up as soon as it's on.",
-                        "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
-            : controller == nil ? ("Connect a controller", "Accessibility allowed · pair one in Bluetooth settings",
-                                   "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
-            : !engine.enabled ? ("Paused", "\(controller!) · Accessibility allowed", "pause.circle.fill", .secondaryLabelColor, nil)
-            : ("Ready", "\(controller!) · Accessibility allowed", "checkmark.circle.fill", .systemGreen, nil)
+        let (title, detail, symbol, color, action): (String, String?, String, NSColor, Selector?) =
+            !trusted ? ("Allow Accessibility…", nil, "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
+            : controller == nil ? ("Connect Controller…", nil, "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
+            : !engine.enabled ? ("Paused", controller, "pause.circle.fill", .secondaryLabelColor, nil)
+            : ("Ready", controller, "checkmark.circle.fill", .systemGreen, nil)
         status.title = title
         if #available(macOS 14.4, *) { status.subtitle = detail } else { status.toolTip = detail }
         status.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?

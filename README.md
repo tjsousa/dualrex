@@ -70,10 +70,10 @@ after each rebuild, because the unsigned app's identity changes.
 
 ## Layouts
 
-Pick a layout in the menu (⌘1–⌘9 while it's open). **Manage Layouts → Import from URL…** accepts
+Pick a layout in the menu (⌘1–⌘9 while it's open). **Manage → Import…** accepts
 an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
 validated, saved and selected; duplicate IDs get a new ID so existing files survive.
-**Show Layouts Folder** opens `~/Library/Application Support/DualRex/Layouts`.
+**Manage → Show in Finder** opens `~/Library/Application Support/DualRex/Layouts`.
 Files edited by hand are reloaded when the menu opens. Invalid files are skipped
 with a notice. The bundled default is always available.
 
@@ -93,8 +93,8 @@ the same layout import and manual selection behavior.
 ## DualRex Pro
 
 The released app includes optional paid features, unlocked with a licence key from **Unlock
-DualRex Pro…** in the menu:
-- **Edit Layouts**: press a controller button, then the keys it should send.
+Pro…** in the menu:
+- **Manage → Edit…**: press a controller button, then the keys it should send.
 - **Automatic**: switch layout with the app in front, using each layout's `apps` list.
 - **Automatic updates.**
 
