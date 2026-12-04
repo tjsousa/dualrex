@@ -45,3 +45,26 @@ to check the default mapping and key lifecycle.
 ## License
 
 MIT
+
+## Layouts
+
+Choose **Layout** in the menu to switch by hand. **Import layout from URL…** accepts
+an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
+validated, saved and selected; duplicate IDs get a new ID so existing files survive.
+**Reveal layouts folder** opens `~/Library/Application Support/DualRex/Layouts`.
+Files edited by hand are reloaded when the menu opens. Invalid files are skipped
+with a notice. The bundled default is always available.
+
+Use the bundled JSON as the format reference: `id`, `name`, `apps` (bundle IDs),
+`bindings`, `scroll` (left stick), and optional `flick` (right stick direction keys).
+Each binding has `button`, `key`, `repeats`, optional `l2`, and optional `longPress`
+(`key` and `after` in seconds). Keys use macOS virtual key codes and a `modifiers`
+array containing `control`, `option`, `shift`, and/or `command`. L2 is the layer
+modifier. Long press and repeat cannot be enabled together. Repeat starts after
+0.35 seconds, then runs every 0.05 seconds; L2 actions do not repeat.
+
+Layouts are freely readable, editable and shareable JSON. The free app ignores
+`apps`; Pro can use those bundle IDs for automatic switching. Both builds share
+the free menu through `DualRexCore.DualRexApplication`, so licence fallback keeps
+the same layout import and manual selection behavior. Sparkle will only be added
+to the Pro build, in the later distribution step.
