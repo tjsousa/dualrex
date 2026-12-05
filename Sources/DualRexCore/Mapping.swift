@@ -119,6 +119,11 @@ public final class MappingEngine {
         controller.handlerQueue = .main
         for binding in layout.bindings {
             guard let button = input(binding.button, on: gamepad) else { continue }
+            if binding.button == .create {
+                let previousGestureState = button.preferredSystemGestureState
+                button.preferredSystemGestureState = .disabled
+                cleanup.append { button.preferredSystemGestureState = previousGestureState }
+            }
             let mapping = ButtonMapping(binding, emit: send)
             button.pressedChangedHandler = { [weak self] _, _, pressed in
                 guard let self, self.enabled else { return }
