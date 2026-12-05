@@ -31,7 +31,7 @@ The diagrams show my layout. Its buttons send macOS keystrokes, and its left sti
 
 | Tool | What to set up |
 | --- | --- |
-| Rex | Merge the bindings you want from [the optional Rex config](extras/rex-init.lua) into `~/.config/rex/init.lua`. Most use Control+Option+Command plus a letter. For example, L2+R1 sends Control+Option+Command+R, which the script binds to a handler that normally queues Rex’s `pane.split.right` action. |
+| Rex | Use **Controls → Set Up Rex…** to copy the setup, or merge the bindings you want from [the optional Rex config](Sources/DualRexCore/rex-init.lua) into `~/.config/rex/init.lua`. Most use Control+Option+Command plus a letter. For example, L2+R1 sends Control+Option+Command+R, which the script binds to a handler that normally queues Rex’s `pane.split.right` action. |
 | rex-open | Install the picker for L3 (Option+Command+O) to open the `rex_open` action. Inside the picker the script sends Escape, Control+Y, Control+T, Return or Control+D, depending on the button. These rely on the picker’s fzf bindings. |
 | Claude Code | In a pane detected as `claude`, Create types `/copy` and Return. Options sends Shift+Tab for mode switching. |
 | tuicr | In a pane detected as `tuicr`, the script writes tuicr’s own keys, including `{` and `}` for files, `]` for the next hunk and `c` for a line comment. If you have rebound those commands, update the corresponding entries in the Lua file. |

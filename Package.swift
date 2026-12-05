@@ -7,7 +7,7 @@ let package = Package(
     products: [.library(name: "DualRexCore", targets: ["DualRexCore"]),
                .executable(name: "DualRex", targets: ["DualRex"])],
     targets: [
-        .target(name: "DualRexCore", resources: [.copy("Layouts")]),
+        .target(name: "DualRexCore", resources: [.copy("Layouts"), .copy("rex-init.lua")]),
         .executableTarget(name: "DualRex", dependencies: ["DualRexCore"]),
         .testTarget(name: "DualRexCoreTests", dependencies: ["DualRexCore"])
     ]

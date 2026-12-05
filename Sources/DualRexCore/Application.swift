@@ -18,7 +18,10 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public var onLayoutsChanged: (() -> Void)?
     public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let status = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let rexSetupKey = "rexSetupConfirmed"
+    private var rexConfigFolder: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
+    }
     private var accessWatch: Timer?
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
@@ -47,8 +50,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let ready = trusted && engine.connected != nil && engine.enabled
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
-        showStatus(trusted: trusted)
-        item.button?.toolTip = "DualRex · \(status.title)"
+        item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
         watchAccess(trusted)
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -62,7 +64,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             return choice
         }
         // Reused items still sit in the previous refresh's menus; AppKit aborts if they're added twice.
-        for entry in [status, toggle, login] + layoutChoices + layoutTools + settingsItems + extraItems {
+        for entry in [toggle, login] + layoutChoices + layoutTools + settingsItems + extraItems {
             entry.menu?.removeItem(entry)
         }
         layoutChoices.forEach { $0.indentationLevel = 1 }
@@ -76,15 +78,28 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         more.indentationLevel = 1
 
         let settings = NSMenu()
-        for entry in [login] + settingsItems { settings.addItem(entry) }
+        let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
+        let remove = Self.action("Remove Rex Setup…", "trash", #selector(removeRexSetup), self)
+        for entry in [login, reset, remove] + settingsItems { settings.addItem(entry) }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
         toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
 
         let about = Self.action("About DualRex", "info.circle", #selector(showAbout), self)
-        item.menu?.items = [status, about, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
-            toggle, settingsItem] + extraItems
+        let accessibility = trusted
+            ? NSMenuItem(title: "Accessibility Allowed", action: nil, keyEquivalent: "")
+            : Self.action("Allow Accessibility…", "exclamationmark.triangle", #selector(requestAccess), self)
+        let controller = engine.connected.map {
+            NSMenuItem(title: "\($0) Connected", action: nil, keyEquivalent: "")
+        } ?? Self.action("Connect a Controller…", "gamecontroller", #selector(openBluetooth), self)
+        let rex = Self.action(UserDefaults.standard.bool(forKey: rexSetupKey) ? "Rex Setup…" : "Set Up Rex…",
+                              "terminal", #selector(showRexSetup), self)
+        let controls = [accessibility, controller, rex, toggle]
+        controls.forEach { $0.indentationLevel = 1 }
+        item.menu?.items = [about, .separator(), Self.header("Controls")] + controls
+            + [.separator(), Self.header("Layouts")] + layoutChoices + layouts
+            + [more, .separator(), settingsItem] + extraItems
             + [.separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
@@ -108,19 +123,75 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         return image
     }
 
-    /// The first menu line is a setup checklist: whatever is missing, with the action that fixes it.
-    private func showStatus(trusted: Bool) {
-        let controller = engine.connected
-        let (title, symbol, color, action): (String, String, NSColor, Selector?) =
-            !trusted ? ("Allow Accessibility…", "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
-            : controller == nil ? (engine.enabled ? "No controller connected" : "Paused · No controller connected", "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
-            : !engine.enabled ? ("Paused · \(controller ?? "Controller") connected", "pause.circle.fill", .secondaryLabelColor, nil)
-            : ("Ready · \(controller ?? "Controller") connected", "checkmark.circle.fill", .systemGreen, nil)
-        status.title = title
-        status.toolTip = action == #selector(openBluetooth) ? "Open Bluetooth settings to connect a controller." : nil
-        status.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(paletteColors: [color]))
-        status.action = action; status.target = action == nil ? nil : self
+    @objc private func showRexSetup() {
+        let alert = NSAlert()
+        alert.messageText = "Rex Setup"
+        alert.informativeText = "Copy the optional bindings for the Default layout, then merge the ones you want into init.lua. Once Rex has loaded the bindings, mark setup complete."
+        alert.addButton(withTitle: "Copy Setup")
+        alert.addButton(withTitle: "Open Rex Config Folder")
+        alert.addButton(withTitle: "Mark as Set Up")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            do {
+                guard let url = Bundle.module.url(forResource: "rex-init", withExtension: "lua") else {
+                    throw CocoaError(.fileNoSuchFile)
+                }
+                let setup = try String(contentsOf: url, encoding: .utf8)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(setup, forType: .string)
+            } catch { Self.notice("Cannot copy Rex setup", error.localizedDescription) }
+        case .alertSecondButtonReturn: openRexConfigFolder()
+        case .alertThirdButtonReturn:
+            UserDefaults.standard.set(true, forKey: rexSetupKey)
+            refresh()
+        default: break
+        }
+    }
+
+    private func openRexConfigFolder() {
+        do {
+            try FileManager.default.createDirectory(at: rexConfigFolder, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(rexConfigFolder)
+        } catch { Self.notice("Cannot open Rex config folder", error.localizedDescription) }
+    }
+
+    @objc private func removeRexSetup() {
+        let alert = NSAlert()
+        alert.messageText = "Remove Rex Setup"
+        alert.informativeText = "Remove the DualRex bindings you added to init.lua, then reload Rex’s configuration. This also clears the setup status in DualRex."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Clear Status and Open Folder")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        UserDefaults.standard.removeObject(forKey: rexSetupKey)
+        refresh()
+        openRexConfigFolder()
+    }
+
+    @objc private func resetAccess() {
+        let alert = NSAlert()
+        alert.messageText = "Reset Accessibility Permission"
+        alert.informativeText = "Controller shortcuts stop until you grant DualRex Accessibility access again. macOS may ask you to reopen the app."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Reset Permission")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertSecondButtonReturn,
+              let bundleID = Bundle.main.bundleIdentifier else { return }
+        do {
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            reset.arguments = ["reset", "Accessibility", bundleID]
+            try reset.run()
+            reset.waitUntilExit()
+            guard reset.terminationStatus == 0 else {
+                Self.notice("Cannot reset Accessibility", "Remove DualRex from Accessibility in System Settings.")
+                return
+            }
+            refresh()
+            requestAccess()
+        } catch { Self.notice("Cannot reset Accessibility", error.localizedDescription) }
     }
 
     /// While Accessibility is off, check every couple of seconds so the menu and icon update by themselves.
