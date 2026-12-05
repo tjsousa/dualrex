@@ -21,7 +21,6 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     private var rexConfigFolder: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
     }
-    private var accessWatch: Timer?
     private lazy var lastAccessAllowed = Self.accessAllowed
     private var accessProbeRunning = false
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
@@ -52,7 +51,6 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
         item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
-        watchAccess()
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         // Keep the native checked state for accessibility and draw its tick in the icon column.
@@ -232,16 +230,9 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
                 Self.notice("Cannot reset Accessibility", "Remove DualRex from Accessibility in System Settings.")
                 return
             }
-            refresh()
+            probeAccess()
             requestAccess()
         } catch { Self.notice("Cannot reset Accessibility", error.localizedDescription) }
-    }
-
-    private func watchAccess() {
-        guard accessWatch == nil else { return }
-        accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            self?.probeAccess()
-        }
     }
 
     private func probeAccess() {
@@ -305,7 +296,10 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    public func menuWillOpen(_ menu: NSMenu) { reloadLayouts() }
+    public func menuWillOpen(_ menu: NSMenu) {
+        reloadLayouts()
+        probeAccess()
+    }
     @objc private func selectController(_ sender: NSMenuItem) {
         let controller = sender.representedObject as? GCController
         if controller != nil, engine.controllers.count == 1, engine.selectedController == nil { return }
@@ -345,6 +339,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }
     @objc private func requestAccess() {
         Self.askForAccess()
+        probeAccess()
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
     @objc private func openBluetooth() {
@@ -384,5 +379,5 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true); alert.runModal()
     }
 
-    deinit { accessWatch?.invalidate(); observers.forEach(NotificationCenter.default.removeObserver) }
+    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 }
