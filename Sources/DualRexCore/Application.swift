@@ -170,10 +170,16 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
-        let credits = NSMutableAttributedString(string: (proActive ? "Pro active" : "Free edition") + "\n")
-        credits.append(NSAttributedString(string: "Sponsor on GitHub", attributes: [
-            .link: URL(string: "https://github.com/sponsors/tjsousa")!
+        let alignment = NSMutableParagraphStyle()
+        alignment.alignment = .center
+        alignment.paragraphSpacing = 6
+        let credits = NSMutableAttributedString(string: (proActive ? "Pro active" : "Free edition") + "\n",
+                                                attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)])
+        credits.append(NSAttributedString(string: "Sponsor on GitHub ↗", attributes: [
+            .link: URL(string: "https://github.com/sponsors/tjsousa")!,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         ]))
+        credits.addAttribute(.paragraphStyle, value: alignment, range: NSRange(location: 0, length: credits.length))
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "DualRex",
             .credits: credits,
