@@ -151,8 +151,16 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
               let setup = try? String(contentsOf: setupURL, encoding: .utf8),
               let config = try? String(contentsOf: rexConfigFolder.appendingPathComponent("init.lua"), encoding: .utf8)
         else { return false }
-        let snippet = setup.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !snippet.isEmpty && config.contains(snippet)
+        let required = rexBindings(in: setup)
+        return !required.isEmpty && required.isSubset(of: rexBindings(in: config))
+    }
+
+    private func rexBindings(in script: String) -> Set<[String]> {
+        let binding = #/^\s*rex\.bind\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/#
+        return Set(script.split(whereSeparator: \.isNewline).compactMap { line in
+            guard let match = line.prefixMatch(of: binding) else { return nil }
+            return [String(match.1), String(match.2)]
+        })
     }
 
     @objc private func showRexSetup() {
