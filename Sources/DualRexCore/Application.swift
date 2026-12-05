@@ -80,7 +80,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let settings = NSMenu()
         let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
         let remove = Self.action("Remove Rex Setup…", "trash", #selector(removeRexSetup), self)
-        for entry in [login, reset, remove] + settingsItems { settings.addItem(entry) }
+        for entry in [login, remove, reset] + settingsItems { settings.addItem(entry) }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
