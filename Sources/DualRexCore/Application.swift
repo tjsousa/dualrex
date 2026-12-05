@@ -22,7 +22,8 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
     }
     private var accessWatch: Timer?
-    private var lastAccessAllowed = false
+    private lazy var lastAccessAllowed = Self.accessAllowed
+    private var accessProbeRunning = false
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private var observers: [NSObjectProtocol] = []
@@ -46,12 +47,12 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
 
     public func refresh() {
         engine.apply(provider.currentLayout())
-        let trusted = Self.accessAllowed
+        let trusted = lastAccessAllowed
         let ready = trusted && engine.connected != nil && engine.enabled
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
         item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
-        watchAccess(trusted)
+        watchAccess()
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         // Keep the native checked state for accessibility and draw its tick in the icon column.
@@ -236,13 +237,41 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         } catch { Self.notice("Cannot reset Accessibility", error.localizedDescription) }
     }
 
-    /// Keep the menu and icon in sync when Accessibility is granted or revoked.
-    private func watchAccess(_ trusted: Bool) {
-        lastAccessAllowed = trusted
+    private func watchAccess() {
         guard accessWatch == nil else { return }
         accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            guard let self, Self.accessAllowed != self.lastAccessAllowed else { return }
-            self.refresh()
+            self?.probeAccess()
+        }
+    }
+
+    private func probeAccess() {
+        guard !accessProbeRunning, let executable = Bundle.main.executableURL else { return }
+        let probe = Process()
+        probe.executableURL = executable
+        probe.arguments = [Self.accessProbeArgument]
+        probe.terminationHandler = { [weak self] process in
+            let status = process.terminationStatus
+            let exited = process.terminationReason == .exit
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.accessProbeRunning = false
+                guard exited, status == 0 || status == 1 else { return }
+                let trusted = status == 0
+                guard trusted != self.lastAccessAllowed else { return }
+                self.lastAccessAllowed = trusted
+                self.refresh()
+            }
+        }
+        accessProbeRunning = true
+        do { try probe.run() }
+        catch { accessProbeRunning = false }
+    }
+
+    private static let accessProbeArgument = "--probe-accessibility"
+
+    public static func exitIfAccessibilityProbe() {
+        if CommandLine.arguments == [CommandLine.arguments[0], accessProbeArgument] {
+            exit(accessAllowed ? 0 : 1)
         }
     }
 

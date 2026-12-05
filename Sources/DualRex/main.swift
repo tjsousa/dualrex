@@ -1,6 +1,8 @@
 import AppKit
 import DualRexCore
 
+DualRexApplication.exitIfAccessibilityProbe()
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 do {
