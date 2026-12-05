@@ -22,6 +22,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
     }
     private var accessWatch: Timer?
+    private var lastAccessAllowed = false
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
     private let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
     private var observers: [NSObjectProtocol] = []
@@ -235,12 +236,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         } catch { Self.notice("Cannot reset Accessibility", error.localizedDescription) }
     }
 
-    /// While Accessibility is off, check every couple of seconds so the menu and icon update by themselves.
+    /// Keep the menu and icon in sync when Accessibility is granted or revoked.
     private func watchAccess(_ trusted: Bool) {
-        if trusted { accessWatch?.invalidate(); accessWatch = nil; return }
+        lastAccessAllowed = trusted
         guard accessWatch == nil else { return }
         accessWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            if Self.accessAllowed { self?.refresh() }
+            guard let self, Self.accessAllowed != self.lastAccessAllowed else { return }
+            self.refresh()
         }
     }
 
