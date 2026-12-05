@@ -53,6 +53,11 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         watchAccess(trusted)
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        // Keep the native checked state for accessibility and draw its tick in the icon column.
+        login.onStateImage = NSImage(size: NSSize(width: 1, height: 1))
+        login.image = login.state == .on
+            ? NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
+            : nil
 
         let automatic = choiceActive()
         let layouts = store.layouts.enumerated().map { index, layout in
