@@ -110,19 +110,15 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
 
         let about = Self.action("About DualRex", "info.circle", #selector(showAbout), self)
         let accessibility = trusted
-            ? NSMenuItem(title: "Accessibility Allowed", action: nil, keyEquivalent: "")
-            : Self.action("Allow Accessibility…", "exclamationmark.triangle", #selector(requestAccess), self)
+            ? Self.readyStatus("Accessibility Granted")
+            : Self.action("Grant Accessibility Access…", "exclamationmark.triangle", #selector(requestAccess), self)
         let controller = engine.connected.map {
-            NSMenuItem(title: "\($0) Connected", action: nil, keyEquivalent: "")
-        } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Controller Disconnected…",
+            Self.readyStatus("\($0) Connected")
+        } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Reconnect Controller…",
                          "gamecontroller", #selector(openBluetooth), self)
-        let rex: NSMenuItem
-        if hasRexSetup {
-            rex = NSMenuItem(title: "Rex Bindings Detected", action: nil, keyEquivalent: "")
-            rex.image = NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: nil)
-        } else {
-            rex = Self.action("Set Up Rex…", "terminal", #selector(showRexSetup), self)
-        }
+        let rex = hasRexSetup
+            ? Self.readyStatus("Rex Bindings Detected")
+            : Self.action("Set Up Rex…", "terminal", #selector(showRexSetup), self)
         let controls = [accessibility, controller, rex, toggle]
         controls.forEach { $0.indentationLevel = 1 }
         item.menu?.items = [about, .separator(), Self.header("Controls")] + controls
@@ -245,6 +241,12 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public static func action(_ title: String, _ symbol: String, _ selector: Selector, _ target: AnyObject) -> NSMenuItem {
         let entry = NSMenuItem(title: title, action: selector, keyEquivalent: "")
         entry.target = target; entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        return entry
+    }
+
+    private static func readyStatus(_ title: String) -> NSMenuItem {
+        let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        entry.image = NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: nil)
         return entry
     }
 
