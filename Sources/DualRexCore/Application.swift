@@ -18,7 +18,6 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public var onLayoutsChanged: (() -> Void)?
     public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let rexSetupKey = "rexSetupConfirmed"
     private var rexConfigFolder: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
     }
@@ -112,7 +111,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             NSMenuItem(title: "\($0) Connected", action: nil, keyEquivalent: "")
         } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Controller Disconnected…",
                          "gamecontroller", #selector(openBluetooth), self)
-        let rex = Self.action(UserDefaults.standard.bool(forKey: rexSetupKey) ? "Rex Setup…" : "Set Up Rex…",
+        let rex = Self.action(hasRexSetup ? "Rex Setup…" : "Set Up Rex…",
                               "terminal", #selector(showRexSetup), self)
         let controls = [accessibility, controller, rex, toggle]
         controls.forEach { $0.indentationLevel = 1 }
@@ -142,13 +141,21 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         return image
     }
 
+    private var hasRexSetup: Bool {
+        guard let setupURL = Bundle.module.url(forResource: "rex-init", withExtension: "lua"),
+              let setup = try? String(contentsOf: setupURL, encoding: .utf8),
+              let config = try? String(contentsOf: rexConfigFolder.appendingPathComponent("init.lua"), encoding: .utf8)
+        else { return false }
+        let snippet = setup.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !snippet.isEmpty && config.contains(snippet)
+    }
+
     @objc private func showRexSetup() {
         let alert = NSAlert()
         alert.messageText = "Rex Setup"
-        alert.informativeText = "Copy the optional bindings for the Default layout, then merge the ones you want into init.lua. Once Rex has loaded the bindings, mark setup complete."
+        alert.informativeText = "Copy the optional bindings for the Default layout, then merge the ones you want into init.lua."
         alert.addButton(withTitle: "Copy Setup")
         alert.addButton(withTitle: "Open Rex Config Folder")
-        alert.addButton(withTitle: "Mark as Set Up")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
@@ -162,9 +169,6 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
                 NSPasteboard.general.setString(setup, forType: .string)
             } catch { Self.notice("Cannot copy Rex setup", error.localizedDescription) }
         case .alertSecondButtonReturn: openRexConfigFolder()
-        case .alertThirdButtonReturn:
-            UserDefaults.standard.set(true, forKey: rexSetupKey)
-            refresh()
         default: break
         }
     }
@@ -179,13 +183,11 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     @objc private func removeRexSetup() {
         let alert = NSAlert()
         alert.messageText = "Remove Rex Setup"
-        alert.informativeText = "Remove the DualRex bindings you added to init.lua, then reload Rex’s configuration. This also clears the setup status in DualRex."
+        alert.informativeText = "Remove the DualRex bindings you added to init.lua, then reload Rex’s configuration."
         alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Clear Status and Open Folder")
+        alert.addButton(withTitle: "Open Rex Config Folder")
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertSecondButtonReturn else { return }
-        UserDefaults.standard.removeObject(forKey: rexSetupKey)
-        refresh()
         openRexConfigFolder()
     }
 
