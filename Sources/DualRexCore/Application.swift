@@ -117,7 +117,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Reconnect Controller…",
                          "gamecontroller", #selector(openBluetooth), self)
         let rex = hasRexSetup
-            ? Self.readyStatus("Rex Bindings Detected")
+            ? Self.readyStatus("Rex Detected")
             : Self.action("Set Up Rex…", "terminal", #selector(showRexSetup), self)
         let controls = [accessibility, controller, rex, toggle]
         controls.forEach { $0.indentationLevel = 1 }
