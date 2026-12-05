@@ -7,12 +7,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public let engine: MappingEngine
     public var provider: LayoutProvider
     /// Pro hooks: a choice above the layouts (e.g. Automatic), whether it is active, extra layout
-    /// tools, extra settings, and one item next to the cheatsheet (e.g. Unlock Pro).
+    /// tools, extra settings, and items below Settings (e.g. Unlock Pro).
     public var layoutChoices: [NSMenuItem] = []
     public var choiceActive: () -> Bool = { false }
     public var onSelectLayout: (() -> Void)?
     public var layoutTools: [NSMenuItem] = []
     public var settingsItems: [NSMenuItem] = []
+    public var proActive = false
     public var extraItems: [NSMenuItem] = []
     public var onLayoutsChanged: (() -> Void)?
     public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
@@ -55,6 +56,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let automatic = choiceActive()
         let layouts = store.layouts.enumerated().map { index, layout in
             let choice = NSMenuItem(title: layout.name, action: #selector(selectLayout), keyEquivalent: index < 9 ? "\(index + 1)" : "")
+            if layout.id == "rex-claude" { choice.toolTip = "Bundled layout for Rex and Claude." }
             choice.target = self; choice.representedObject = layout.id; choice.indentationLevel = 1
             choice.state = !automatic && layout.id == engine.layout.id ? .on : .off
             return choice
@@ -67,22 +69,23 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let tools = NSMenu()
         for entry in layoutTools + [
             Self.action("Import…", "square.and.arrow.down", #selector(importLayout), self),
-            Self.action("Show in Finder", "folder", #selector(revealLayouts), self)] { tools.addItem(entry) }
+            Self.action("Show in Finder", "folder", #selector(revealLayouts), self), .separator(),
+            Self.action("Default CheatSheet", "doc.richtext", #selector(openCheatsheet), self)] { tools.addItem(entry) }
         let more = NSMenuItem(title: "Manage", action: nil, keyEquivalent: ""); more.submenu = tools
         more.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
         more.indentationLevel = 1
 
         let settings = NSMenu()
-        let cheatsheet = Self.action("Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)
-        for entry in [login] + settingsItems + [.separator(), cheatsheet] { settings.addItem(entry) }
+        for entry in [login] + settingsItems { settings.addItem(entry) }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
         toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
 
-        item.menu?.items = [status, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
-            toggle] + extraItems
-            + [settingsItem, .separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
+        let about = Self.action("About…", "info.circle", #selector(showAbout), self)
+        item.menu?.items = [status, about, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
+            toggle, settingsItem] + extraItems
+            + [.separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
     /// The app icon's sound-bar arc, drawn as a template so it follows the menu bar's colour:
@@ -108,13 +111,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     /// The first menu line is a setup checklist: whatever is missing, with the action that fixes it.
     private func showStatus(trusted: Bool) {
         let controller = engine.connected
-        let (title, detail, symbol, color, action): (String, String?, String, NSColor, Selector?) =
-            !trusted ? ("Allow Accessibility…", nil, "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
-            : controller == nil ? ("Connect Controller…", nil, "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
-            : !engine.enabled ? ("Paused", controller, "pause.circle.fill", .secondaryLabelColor, nil)
-            : ("Ready", controller, "checkmark.circle.fill", .systemGreen, nil)
+        let (title, symbol, color, action): (String, String, NSColor, Selector?) =
+            !trusted ? ("Allow Accessibility…", "exclamationmark.triangle.fill", .systemOrange, #selector(requestAccess))
+            : controller == nil ? (engine.enabled ? "No controller connected" : "Paused · No controller connected", "gamecontroller", .secondaryLabelColor, #selector(openBluetooth))
+            : !engine.enabled ? ("Paused · \(controller ?? "Controller") connected", "pause.circle.fill", .secondaryLabelColor, nil)
+            : ("Ready · \(controller ?? "Controller") connected", "checkmark.circle.fill", .systemGreen, nil)
         status.title = title
-        if #available(macOS 14.4, *) { status.subtitle = detail } else { status.toolTip = detail }
+        status.toolTip = action == #selector(openBluetooth) ? "Open Bluetooth settings to connect a controller." : nil
         status.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(paletteColors: [color]))
         status.action = action; status.target = action == nil ? nil : self
@@ -164,6 +167,14 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
     @objc private func selectLayout(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? String { store.select(id); onSelectLayout?(); refresh() }
+    }
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "DualRex",
+            .credits: NSAttributedString(string: proActive ? "Pro active" : "Free edition"),
+            .init(rawValue: "Copyright"): "© 2026 Tiago Sousa"
+        ])
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
     @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }

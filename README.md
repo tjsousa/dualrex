@@ -5,7 +5,7 @@
 A macOS menu-bar app that turns a DualSense™ wireless controller, or any game controller
 macOS supports, into a keyboard for terminal and coding-agent work.
 
-I chose the tools below for my own setup and recommend every one of them. You can use DualRex with your own tools by mapping buttons to the shortcuts you already use. My bundled **Rex + Claude** layout uses:
+I chose the tools below for my own setup and recommend every one of them. You can use DualRex with your own tools by mapping buttons to the shortcuts you already use. My bundled **Default** layout uses:
 
 - [Rex](https://www.superlogical.com/rex), the terminal multiplexer by Superlogical: panes, tabs and sessions;
 - [Claude Code](https://claude.com/claude-code) ([docs](https://code.claude.com/docs)), running in Rex;
@@ -17,7 +17,7 @@ I chose the tools below for my own setup and recommend every one of them. You ca
 
 ## Controls
 
-Hold **L2** to switch every button to its second action. Printable version:
+Hold **L2** to switch every button to its second action. Open **Manage → Default CheatSheet** for the printable version:
 [docs/cheatsheet.pdf](docs/cheatsheet.pdf) (generate the print-ready HTML with `python3 docs/cheatsheet.py /tmp/controls.html`,
 then print it to PDF in a browser).
 
@@ -88,7 +88,7 @@ after each rebuild, because the unsigned app's identity changes.
 
 ## Layouts
 
-DualRex ships one [Rex + Claude JSON layout](Sources/DualRexCore/Layouts/rex-claude.json). To make your own, copy that file into the layouts folder below, give it a unique `id` and a descriptive `name`, then change the keys. For example, to make a tap on Cross save in an editor that uses Command+S, set its `key` to `{"code": 1, "modifiers": ["command"]}`.
+DualRex ships one [Default JSON layout for Rex and Claude](Sources/DualRexCore/Layouts/rex-claude.json). To make your own, copy that file into the layouts folder below, give it a unique `id` and a descriptive `name`, then change the keys. For example, to make a tap on Cross save in an editor that uses Command+S, set its `key` to `{"code": 1, "modifiers": ["command"]}`.
 
 Pick a layout in the menu (⌘1–⌘9 while it's open). **Manage → Import…** accepts
 an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
