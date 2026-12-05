@@ -85,10 +85,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
         let remove = Self.action("Remove Rex Setup…", "trash", #selector(removeRexSetup), self)
         let picker = NSMenu()
-        let automaticController = NSMenuItem(title: "Automatic", action: #selector(selectController), keyEquivalent: "")
-        automaticController.target = self
-        automaticController.state = engine.selectedController == nil ? .on : .off
-        picker.addItem(automaticController)
+        let singleAutomaticController = engine.controllers.count == 1 && engine.selectedController == nil
+        if !singleAutomaticController {
+            let automaticController = NSMenuItem(title: "Automatic", action: #selector(selectController), keyEquivalent: "")
+            automaticController.target = self
+            automaticController.state = engine.selectedController == nil ? .on : .off
+            picker.addItem(automaticController)
+        }
         for (index, controller) in engine.controllers.enumerated() {
             let name = controller.vendorName ?? "Controller"
             let sameName = engine.controllers.filter { ($0.vendorName ?? "Controller") == name }
@@ -96,7 +99,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             let choice = NSMenuItem(title: title, action: #selector(selectController), keyEquivalent: "")
             choice.target = self
             choice.representedObject = controller
-            choice.state = engine.activeController === controller ? .on : .off
+            choice.state = singleAutomaticController || engine.selectedController === controller ? .on : .off
             picker.addItem(choice)
         }
         let controllerSettings = NSMenuItem(title: "Active Controller", action: nil, keyEquivalent: "")
@@ -273,7 +276,9 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
 
     public func menuWillOpen(_ menu: NSMenu) { reloadLayouts() }
     @objc private func selectController(_ sender: NSMenuItem) {
-        engine.selectController(sender.representedObject as? GCController)
+        let controller = sender.representedObject as? GCController
+        if controller != nil, engine.controllers.count == 1, engine.selectedController == nil { return }
+        engine.selectController(controller)
         refresh()
     }
     @objc private func toggleEnabled() { engine.enabled.toggle(); refresh() }
