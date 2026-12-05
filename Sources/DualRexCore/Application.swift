@@ -111,10 +111,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let about = Self.action("About DualRex", "info.circle", #selector(showAbout), self)
         let accessibility = trusted
             ? Self.readyStatus("Accessibility Granted")
-            : Self.action("Grant Accessibility Access…", "exclamationmark.triangle", #selector(requestAccess), self)
+            : Self.action("Grant Accessibility…", "exclamationmark.triangle", #selector(requestAccess), self)
         let controller = engine.connected.map {
-            Self.readyStatus("\($0) Connected")
-        } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Reconnect Controller…",
+            let name = $0
+            let status = Self.readyStatus(name.hasPrefix("DualSense") ? "DualSense Connected" : "Controller Connected")
+            status.toolTip = name
+            return status
+        } ?? Self.action(engine.selectedController == nil ? "Connect Controller…" : "Reconnect Controller…",
                          "gamecontroller", #selector(openBluetooth), self)
         let rex = hasRexSetup
             ? Self.readyStatus("Rex Detected")
