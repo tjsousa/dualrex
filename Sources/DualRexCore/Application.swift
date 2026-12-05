@@ -177,7 +177,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "DualRex",
             .credits: credits,
-            .init(rawValue: "Copyright"): "© 2026 Clear Algorithm, Lda.\nDualRex is a trademark of Clear Algorithm, Lda."
+            .init(rawValue: "Copyright"): "© 2026 Clear Algorithm, Lda."
         ])
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
