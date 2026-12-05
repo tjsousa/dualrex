@@ -82,7 +82,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         for entry in [toggle, login] { entry.target = self }
         toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
 
-        let about = Self.action("About…", "info.circle", #selector(showAbout), self)
+        let about = Self.action("About DualRex", "info.circle", #selector(showAbout), self)
         item.menu?.items = [status, about, .separator(), Self.header("Layouts")] + layoutChoices + layouts + [more, .separator(),
             toggle, settingsItem] + extraItems
             + [.separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
@@ -170,10 +170,14 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
+        let credits = NSMutableAttributedString(string: (proActive ? "Pro active" : "Free edition") + "\n")
+        credits.append(NSAttributedString(string: "Sponsor on GitHub", attributes: [
+            .link: URL(string: "https://github.com/sponsors/tjsousa")!
+        ]))
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "DualRex",
-            .credits: NSAttributedString(string: proActive ? "Pro active" : "Free edition"),
-            .init(rawValue: "Copyright"): "© 2026 Tiago Sousa"
+            .credits: credits,
+            .init(rawValue: "Copyright"): "© 2026 Clear Algorithm, Lda.\nDualRex is a trademark of Clear Algorithm, Lda."
         ])
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
