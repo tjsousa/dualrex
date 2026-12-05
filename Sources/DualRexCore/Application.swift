@@ -116,8 +116,13 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             NSMenuItem(title: "\($0) Connected", action: nil, keyEquivalent: "")
         } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Controller Disconnected…",
                          "gamecontroller", #selector(openBluetooth), self)
-        let rex = Self.action(hasRexSetup ? "Rex Setup…" : "Set Up Rex…",
-                              "terminal", #selector(showRexSetup), self)
+        let rex: NSMenuItem
+        if hasRexSetup {
+            rex = NSMenuItem(title: "Rex Bindings Detected", action: nil, keyEquivalent: "")
+            rex.image = NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: nil)
+        } else {
+            rex = Self.action("Set Up Rex…", "terminal", #selector(showRexSetup), self)
+        }
         let controls = [accessibility, controller, rex, toggle]
         controls.forEach { $0.indentationLevel = 1 }
         item.menu?.items = [about, .separator(), Self.header("Controls")] + controls
