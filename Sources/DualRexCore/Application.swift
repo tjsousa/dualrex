@@ -97,8 +97,8 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         }
         let controllerSettings = NSMenuItem(title: "Active Controller", action: nil, keyEquivalent: "")
         controllerSettings.submenu = picker
-        settings.addItem(controllerSettings)
         for entry in [login, remove, reset] + settingsItems { settings.addItem(entry) }
+        settings.addItem(controllerSettings)
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
