@@ -77,9 +77,21 @@ final class ButtonMapping {
 public final class MappingEngine {
     public var enabled = true { didSet { if oldValue != enabled { rebuild() } } }
     public private(set) var layout: Layout
-    private var controllers: [GCController] = []
+    public private(set) var controllers: [GCController] = []
     private var cleanup: [() -> Void] = []
-    public var connected: String? { controllers.first.map { $0.vendorName ?? "Controller" } }
+    public private(set) var selectedController: GCController?
+    public var activeController: GCController? {
+        guard let selectedController else { return controllers.first }
+        return controllers.first { $0 === selectedController }
+    }
+    public var connected: String? { activeController.map { $0.vendorName ?? "Controller" } }
+
+    public func selectController(_ controller: GCController?) {
+        guard controller == nil || controllers.contains(where: { $0 === controller }) else { return }
+        guard selectedController !== controller else { return }
+        selectedController = controller
+        rebuild()
+    }
 
     public init(layout: Layout) { self.layout = layout }
 
@@ -89,7 +101,7 @@ public final class MappingEngine {
     }
 
     public func connect(_ controller: GCController) {
-        guard !controllers.contains(where: { $0 === controller }) else { return }
+        guard controller.extendedGamepad != nil, !controllers.contains(where: { $0 === controller }) else { return }
         controllers.append(controller); rebuild()
     }
 
@@ -99,7 +111,7 @@ public final class MappingEngine {
 
     private func rebuild() {
         cleanup.forEach { $0() }; cleanup.removeAll()
-        controllers.forEach(setup)
+        if enabled, let activeController { setup(activeController) }
     }
 
     private func setup(_ controller: GCController) {

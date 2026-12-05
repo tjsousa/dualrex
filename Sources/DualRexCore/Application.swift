@@ -80,6 +80,24 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         let settings = NSMenu()
         let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
         let remove = Self.action("Remove Rex Setup…", "trash", #selector(removeRexSetup), self)
+        let picker = NSMenu()
+        let automaticController = NSMenuItem(title: "Automatic", action: #selector(selectController), keyEquivalent: "")
+        automaticController.target = self
+        automaticController.state = engine.selectedController == nil ? .on : .off
+        picker.addItem(automaticController)
+        for (index, controller) in engine.controllers.enumerated() {
+            let name = controller.vendorName ?? "Controller"
+            let sameName = engine.controllers.filter { ($0.vendorName ?? "Controller") == name }
+            let title = sameName.count > 1 ? "\(name) (\(index + 1))" : name
+            let choice = NSMenuItem(title: title, action: #selector(selectController), keyEquivalent: "")
+            choice.target = self
+            choice.representedObject = controller
+            choice.state = engine.activeController === controller ? .on : .off
+            picker.addItem(choice)
+        }
+        let controllerSettings = NSMenuItem(title: "Active Controller", action: nil, keyEquivalent: "")
+        controllerSettings.submenu = picker
+        settings.addItem(controllerSettings)
         for entry in [login, remove, reset] + settingsItems { settings.addItem(entry) }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
         settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
@@ -92,7 +110,8 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             : Self.action("Allow Accessibility…", "exclamationmark.triangle", #selector(requestAccess), self)
         let controller = engine.connected.map {
             NSMenuItem(title: "\($0) Connected", action: nil, keyEquivalent: "")
-        } ?? Self.action("Connect a Controller…", "gamecontroller", #selector(openBluetooth), self)
+        } ?? Self.action(engine.selectedController == nil ? "Connect a Controller…" : "Controller Disconnected…",
+                         "gamecontroller", #selector(openBluetooth), self)
         let rex = Self.action(UserDefaults.standard.bool(forKey: rexSetupKey) ? "Rex Setup…" : "Set Up Rex…",
                               "terminal", #selector(showRexSetup), self)
         let controls = [accessibility, controller, rex, toggle]
@@ -228,6 +247,10 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
 
     public func menuWillOpen(_ menu: NSMenu) { reloadLayouts() }
+    @objc private func selectController(_ sender: NSMenuItem) {
+        engine.selectController(sender.representedObject as? GCController)
+        refresh()
+    }
     @objc private func toggleEnabled() { engine.enabled.toggle(); refresh() }
     @objc private func toggleLogin() {
         do {
