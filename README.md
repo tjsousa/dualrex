@@ -5,6 +5,8 @@
 A macOS menu-bar app that turns a DualSense™ wireless controller, or any game controller
 macOS supports, into a keyboard for terminal and coding-agent work.
 
+<p align="center"><img src="docs/demo.gif" alt="DualRex controlling a Raspberry Pi Rex session" width="640"></p>
+
 I chose the tools below for my own setup and recommend every one of them. You can use DualRex with your own tools by mapping buttons to the shortcuts you already use. My bundled **Default** layout uses:
 
 - [Rex](https://www.superlogical.com/rex), the terminal multiplexer by Superlogical: panes, tabs and sessions;
