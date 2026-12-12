@@ -1,8 +1,9 @@
 import AppKit
+import PDFKit
 import GameController
 import ServiceManagement
 
-public final class DualRexApplication: NSObject, NSMenuDelegate {
+@MainActor public final class DualRexApplication: NSObject, NSMenuDelegate, NSMenuItemValidation {
     public let store: LayoutStore
     public let engine: MappingEngine
     public var provider: LayoutProvider
@@ -12,15 +13,80 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public var choiceActive: () -> Bool = { false }
     public var onSelectLayout: (() -> Void)?
     public var layoutTools: [NSMenuItem] = []
+    public var routingReady: () -> Bool = { true }
+    public var routingItems: [NSMenuItem] = []
+    public var controllerSetupItems: [NSMenuItem] = []
+    public var steamLinkConnected: () -> Bool = { false }
+    public var steamControllerName: () -> String? = { nil }
+    public var cheatsheetArtwork: () -> (image: NSImage, attribution: String)? = { nil }
     public var settingsItems: [NSMenuItem] = []
     public var proActive = false
     public var extraItems: [NSMenuItem] = []
     public var onLayoutsChanged: (() -> Void)?
     public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private var rexConfigFolder: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/rex", isDirectory: true)
+    private let updates = AppUpdates()
+    private lazy var updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "")
+    public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem !== updateItem || updates.canCheck
     }
+    @objc private func checkUpdates() { updates.check() }
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private lazy var localActions = LocalActions { Self.reportActionFailure("Rex Action", $0) }
+    private var cheatsheetPanel: NSPanel?
+    private var cheatsheetView: PDFView?
+    private var cheatsheetLayout: Layout?
+    public func handleLocalOutput(_ output: BindingOutput, phase: InputPhase) {
+        if handleCheatsheetOutput(output, phase: phase) { return }
+        if case .action(.cheatsheet, _, _) = output {
+            if phase == .press { toggleCheatsheet() }
+            return
+        }
+        localActions.handle(output, phase: phase)
+    }
+    public func handleCheatsheetOutput(_ output: BindingOutput, phase: InputPhase) -> Bool {
+        guard cheatsheetPanel?.isVisible == true else { return false }
+        guard phase == .press else { return true }
+        switch output {
+        case .action(.cheatsheet, _, _): cheatsheetPanel?.orderOut(nil)
+        case .key(let key) where key.code == 53 && key.modifiers.isEmpty: cheatsheetPanel?.orderOut(nil)
+        case .action(.rexPreviousTab, _, _), .key(Key(code: 123)):
+            cheatsheetView?.goToPreviousPage(nil)
+        case .action(.rexNextTab, _, _), .key(Key(code: 124)):
+            cheatsheetView?.goToNextPage(nil)
+        default: break
+        }
+        return true
+    }
+    private func toggleCheatsheet() {
+        if let panel = cheatsheetPanel, panel.isVisible { panel.orderOut(nil); return }
+        let available = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1200, height: 900)
+        let panel = cheatsheetPanel ?? NSPanel(contentRect: NSRect(x: 0, y: 0,
+            width: min(1120, available.width - 80), height: min(840, available.height - 80)),
+            styleMask: [.titled, .closable, .resizable, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.level = .floating
+        cheatsheetPanel = panel
+        guard updateCheatsheet() else {
+            Self.notice("CheatSheet", "The active layout cheatsheet could not be generated.")
+            return
+        }
+        panel.center(); panel.orderFrontRegardless()
+    }
+    private func updateCheatsheet() -> Bool {
+        guard let document = LayoutCheatSheet.document(for: engine.layout, artwork: cheatsheetArtwork()), document.pageCount > 0,
+              let panel = cheatsheetPanel else { return false }
+        let pdf = cheatsheetView ?? PDFView(frame: panel.contentView?.bounds ?? panel.contentRect(forFrameRect: panel.frame))
+        pdf.autoresizingMask = [.width, .height]
+        pdf.document = document
+        pdf.displayMode = .singlePage
+        pdf.autoScales = true
+        panel.contentView = pdf
+        panel.title = "DualRex \(engine.layout.name) Layout"
+        cheatsheetView = pdf
+        cheatsheetLayout = engine.layout
+        return true
+    }
+    public func cancelLocalOutput() { localActions.cancel() }
     private lazy var lastAccessAllowed = Self.accessAllowed
     private var accessProbeRunning = false
     private let toggle = NSMenuItem(title: "Pause", action: #selector(toggleEnabled), keyEquivalent: "p")
@@ -31,13 +97,19 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     public init(store: LayoutStore) {
         self.store = store; provider = store; engine = MappingEngine(layout: store.currentLayout())
         super.init()
+        engine.onOutput = { [weak self] in self?.handleLocalOutput($0, phase: $1) }
+        engine.onCancel = { [weak self] in self?.cancelLocalOutput() }
         let menu = NSMenu(); menu.delegate = self; item.menu = menu
         GCController.shouldMonitorBackgroundEvents = true
         observers.append(NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] note in
-            if let controller = note.object as? GCController { self?.engine.connect(controller); self?.refresh() }
+            MainActor.assumeIsolated {
+                if let controller = note.object as? GCController { self?.engine.connect(controller); self?.refresh() }
+            }
         })
         observers.append(NotificationCenter.default.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] note in
-            if let controller = note.object as? GCController { self?.engine.disconnect(controller); self?.refresh() }
+            MainActor.assumeIsolated {
+                if let controller = note.object as? GCController { self?.engine.disconnect(controller); self?.refresh() }
+            }
         })
         GCController.controllers().forEach(engine.connect)
         GCController.startWirelessControllerDiscovery()
@@ -45,9 +117,15 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     }
 
     public func refresh() {
+        updates.start()
+        updateItem.target = self
+        updateItem.isEnabled = updates.canCheck
         engine.apply(provider.currentLayout())
+        if cheatsheetPanel?.isVisible == true, cheatsheetLayout != engine.layout { _ = updateCheatsheet() }
         let trusted = lastAccessAllowed
-        let ready = trusted && engine.connected != nil && engine.enabled
+        let steamConnected = steamLinkConnected()
+        let usingSteam = steamConnected && engine.activeController == nil && engine.selectedController == nil
+        let ready = trusted && (engine.connected != nil || usingSteam) && engine.enabled && routingReady()
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
         item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
@@ -68,7 +146,7 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             return choice
         }
         // Reused items still sit in the previous refresh's menus; AppKit aborts if they're added twice.
-        for entry in [toggle, login] + layoutChoices + layoutTools + settingsItems + extraItems {
+        for entry in [toggle, login, updateItem] + layoutChoices + layoutTools + controllerSetupItems + routingItems + settingsItems + extraItems {
             entry.menu?.removeItem(entry)
         }
         layoutChoices.forEach { $0.indentationLevel = 1 }
@@ -77,13 +155,11 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
             Self.action("Import…", "square.and.arrow.down", #selector(importLayout), self),
             Self.action("Show in Finder", "folder", #selector(revealLayouts), self), .separator(),
             Self.action("Default CheatSheet", "doc.richtext", #selector(openCheatsheet), self)] { tools.addItem(entry) }
-        let more = NSMenuItem(title: "Manage", action: nil, keyEquivalent: ""); more.submenu = tools
-        more.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
-        more.indentationLevel = 1
+        let more = NSMenuItem(title: "Layouts", action: nil, keyEquivalent: ""); more.submenu = tools
+        more.indentationLevel = 0
 
         let settings = NSMenu()
         let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
-        let remove = Self.action("Remove Rex Setup…", "trash", #selector(removeRexSetup), self)
         let picker = NSMenu()
         let singleAutomaticController = engine.controllers.count == 1 && engine.selectedController == nil
         if !singleAutomaticController {
@@ -104,32 +180,40 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         }
         let controllerSettings = NSMenuItem(title: "Active Controller", action: nil, keyEquivalent: "")
         controllerSettings.submenu = picker
-        for entry in [login, remove, reset] + settingsItems { settings.addItem(entry) }
-        settings.addItem(controllerSettings)
+        let routing = routingItems.isEmpty ? [] : [controllerSettings] + routingItems
+        let controllerInSettings = routing.isEmpty ? [controllerSettings] : []
+        for entry in [login, reset] + controllerSetupItems + controllerInSettings + settingsItems + [.separator(), updateItem] {
+            settings.addItem(entry)
+        }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
-        settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         for entry in [toggle, login] { entry.target = self }
-        toggle.image = NSImage(systemSymbolName: engine.enabled ? "pause.circle" : "play.circle", accessibilityDescription: nil)
+        toggle.image = nil
+        toggle.indentationLevel = 0
 
-        let about = Self.action("About DualRex", "info.circle", #selector(showAbout), self)
-        let accessibility = trusted
-            ? Self.readyStatus("Accessibility Granted")
-            : Self.action("Grant Accessibility…", "exclamationmark.triangle", #selector(requestAccess), self)
+        let about = NSMenuItem(title: "About DualRex", action: #selector(showAbout), keyEquivalent: "")
+        about.target = self
         let controller = engine.connected.map {
-            let name = $0
-            let status = Self.readyStatus(name.hasPrefix("DualSense") ? "DualSense Connected" : "Controller Connected")
+            let name = steamControllerName() ?? $0
+            let status = Self.readyStatus("\(name) Connected")
             status.toolTip = name
             return status
-        } ?? Self.action(engine.selectedController == nil ? "Connect Controller…" : "Reconnect Controller…",
-                         "gamecontroller", #selector(openBluetooth), self)
-        let rex = hasRexSetup
-            ? Self.readyStatus("Rex Detected")
-            : Self.action("Set Up Rex…", "terminal", #selector(showRexSetup), self)
-        let controls = [accessibility, controller, rex, toggle]
+        } ?? (usingSteam ? Self.readyStatus("Steam Link Detected") : Self.action(engine.selectedController == nil ? "Connect Controller…" : "Reconnect Controller…",
+                         "", #selector(openBluetooth), self))
+        let controls: [NSMenuItem]
+        if routingItems.isEmpty {
+            controls = [accessibilityStatus, controller, rexStatus]
+        } else {
+            let name = engine.connected.map { _ in steamControllerName() ?? engine.connected ?? "Controller" }
+            let selection = name ?? (usingSteam ? steamControllerName() ?? "Steam Link" : "None")
+            Self.controlTitle(controllerSettings, label: "Controller", selection: selection, ready: engine.connected != nil || usingSteam)
+            picker.insertItem(controller, at: 0)
+            picker.insertItem(.separator(), at: 1)
+            controls = []
+        }
         controls.forEach { $0.indentationLevel = 1 }
-        item.menu?.items = [about, .separator(), Self.header("Controls")] + controls
-            + [.separator(), Self.header("Layouts")] + layoutChoices + layouts
-            + [more, .separator(), settingsItem] + extraItems
+        item.menu?.items = [about, toggle, .separator()] + controls + routing
+            + [.separator(), more] + layoutChoices + layouts
+            + [.separator(), settingsItem] + extraItems
             + [.separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
 
@@ -153,62 +237,19 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         return image
     }
 
-    private var hasRexSetup: Bool {
-        guard let setupURL = Bundle.module.url(forResource: "rex-init", withExtension: "lua"),
-              let setup = try? String(contentsOf: setupURL, encoding: .utf8),
-              let config = try? String(contentsOf: rexConfigFolder.appendingPathComponent("init.lua"), encoding: .utf8)
-        else { return false }
-        let required = rexBindings(in: setup)
-        return !required.isEmpty && required.isSubset(of: rexBindings(in: config))
+    public var accessibilityStatus: NSMenuItem {
+        lastAccessAllowed
+            ? Self.readyStatus("Accessibility Granted")
+            : Self.action("Grant Accessibility…", "", #selector(requestAccess), self)
     }
 
-    private func rexBindings(in script: String) -> Set<[String]> {
-        let binding = #/^\s*rex\.bind\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/#
-        return Set(script.split(whereSeparator: \.isNewline).compactMap { line in
-            guard let match = line.prefixMatch(of: binding) else { return nil }
-            return [String(match.1), String(match.2)]
-        })
+    public var rexStatus: NSMenuItem {
+        RexCLI.installed ? Self.readyStatus("Rex Detected")
+            : Self.action("Install Rex…", "", #selector(openRexDownload), self)
     }
 
-    @objc private func showRexSetup() {
-        let alert = NSAlert()
-        alert.messageText = "Rex Setup"
-        alert.informativeText = "Copy the optional bindings for the Default layout, then merge the ones you want into init.lua."
-        alert.addButton(withTitle: "Copy Setup")
-        alert.addButton(withTitle: "Open Rex Config Folder")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            do {
-                guard let url = Bundle.module.url(forResource: "rex-init", withExtension: "lua") else {
-                    throw CocoaError(.fileNoSuchFile)
-                }
-                let setup = try String(contentsOf: url, encoding: .utf8)
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(setup, forType: .string)
-            } catch { Self.notice("Cannot copy Rex setup", error.localizedDescription) }
-        case .alertSecondButtonReturn: openRexConfigFolder()
-        default: break
-        }
-    }
-
-    private func openRexConfigFolder() {
-        do {
-            try FileManager.default.createDirectory(at: rexConfigFolder, withIntermediateDirectories: true)
-            NSWorkspace.shared.open(rexConfigFolder)
-        } catch { Self.notice("Cannot open Rex config folder", error.localizedDescription) }
-    }
-
-    @objc private func removeRexSetup() {
-        let alert = NSAlert()
-        alert.messageText = "Remove Rex Setup"
-        alert.informativeText = "Remove the DualRex bindings you added to init.lua, then reload Rex’s configuration."
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Open Rex Config Folder")
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertSecondButtonReturn else { return }
-        openRexConfigFolder()
+    @objc private func openRexDownload() {
+        NSWorkspace.shared.open(URL(string: "https://www.superlogical.com/rex/download")!)
     }
 
     @objc private func resetAccess() {
@@ -272,9 +313,20 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
         return entry
     }
 
+    public static func controlTitle(_ item: NSMenuItem, label: String, selection: String, ready: Bool) {
+        item.title = label + ": " + selection
+        item.image = nil
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.tabStops = [NSTextTab(textAlignment: .right, location: 200)]
+        let title = NSMutableAttributedString(string: label + "\t", attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: ready ? NSColor.labelColor : NSColor.disabledControlTextColor, .paragraphStyle: paragraph])
+        title.append(NSAttributedString(string: selection, attributes: [.font: NSFont.menuFont(ofSize: 0), .foregroundColor: ready ? NSColor.secondaryLabelColor : NSColor.disabledControlTextColor, .paragraphStyle: paragraph]))
+        item.attributedTitle = title
+    }
+
     private static func readyStatus(_ title: String) -> NSMenuItem {
         let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        entry.image = NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: nil)
+        entry.isEnabled = false
+        entry.attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: NSColor.disabledControlTextColor, .font: NSFont.menuFont(ofSize: 0)])
         return entry
     }
 
@@ -372,6 +424,10 @@ public final class DualRexApplication: NSObject, NSMenuDelegate {
     /// Shows macOS's prompt, which also adds DualRex to the Accessibility list.
     public static func askForAccess() {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
+    }
+
+    public static func reportActionFailure(_ title: String, _ detail: String) {
+        ActionFeedback.shared.report(title, detail: detail)
     }
 
     public static func notice(_ title: String, _ detail: String) {

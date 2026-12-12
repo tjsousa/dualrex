@@ -6,8 +6,9 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [.library(name: "DualRexCore", targets: ["DualRexCore"]),
                .executable(name: "DualRex", targets: ["DualRex"])],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1")],
     targets: [
-        .target(name: "DualRexCore", resources: [.copy("Layouts"), .copy("rex-init.lua")]),
+        .target(name: "DualRexCore", dependencies: [.product(name: "Sparkle", package: "Sparkle")], exclude: ["cheatsheet.pdf"], resources: [.copy("Layouts"), .copy("dualsense-front.jpg")]),
         .executableTarget(name: "DualRex", dependencies: ["DualRexCore"]),
         .testTarget(name: "DualRexCoreTests", dependencies: ["DualRexCore"])
     ]

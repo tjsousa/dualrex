@@ -5,24 +5,24 @@ from pathlib import Path
 
 # Notes under an action: "tag: text" segments joined by " · ". Tags: hold, stick, picker, tuicr.
 DEFAULT = {
- "L2":("Hold: Rex layer",""), "L1":("Previous tab","tuicr: previous file"), "Create":("Copy Claude reply","picker: copy row · tuicr: copy review"),
+ "L2":("Hold: Rex layer",""), "L1":("Previous tab",""), "Create":("Cycle targets","This Mac → devices → This Mac"),
  "UpDown":("Arrow keys","hold: repeat"),"LeftRight":("Arrow keys","hold: repeat"),
- "L3":("Open picker","stick: scroll"),
- "R2":("Hold: push-to-talk",""), "R1":("Next tab","tuicr: next file"), "Options":("Claude mode","tuicr: file reviewed"),
+ "L3":("Copy reply / selection","stick: scroll · picker: copy row · tuicr: copy review"),
+ "R2":("Hold: push-to-talk",""), "R1":("Next tab",""), "Options":("Claude mode","tuicr: file reviewed"),
  "Tri":("Activity sidebar","tuicr: comment on line"),"Cir":("Esc · cancel",""),"X":("Enter · accept","hold: Ctrl+Enter"),"Sq":("Backspace","hold: repeat"),
- "R3":("Quake terminal","stick: switch window"),
- "Touch":("Click: hands-free dictation",""),
+ "R3":("Hands-free dictation","stick: switch window"),
+ "Touch":("Local quake terminal",""),
 }
 L2 = {
- "L2":("Held",""), "L1":("Move tab forward","tuicr: cycle focus"), "Create":("Zoom pane",""),
+ "L2":("Held",""), "L1":("Split down","picker: open below · tuicr: next comment"), "Create":("Zoom pane",""),
  "UpDown":("Previous / next session",""),"LeftRight":("Previous / next pane",""),
- "L3":("Insert path…",""),
- "R2":("Split down","picker: open below · tuicr: next comment"), "R1":("Split right","picker: open right · tuicr: next hunk"), "Options":("Float pane","tuicr: jump to file"),
+ "L3":("Rex picker","stick: move tab ←/↑ back · →/↓ forward"),
+ "R2":("Show CheatSheet",""), "R1":("Split right","picker: open right · tuicr: next hunk"), "Options":("Float pane","tuicr: jump to file"),
  "Tri":("Go to Anything…","tuicr: review comment"),"Cir":("Close pane",""),"X":("New tab","picker: open in tab"),"Sq":("Close tab",""),
- "R3":("Go to directory…",""),
- "Touch":("not used",""),
+ "R3":("Go to directory…","stick: move pane ← ↑ → ↓"),
+ "Touch":("Rex Quick Input",""),
 }
-FOOT_DEFAULT = "Picker = the rex-open list (L3). tuicr = the terminal code reviewer. DualSense is a trademark of Sony Interactive Entertainment Inc.; DualRex is not affiliated with Sony."
+FOOT_DEFAULT = "Process notes apply to detected fzf and tuicr terminals. L2+L3 opens Rex’s built-in picker. DualSense is a trademark of Sony Interactive Entertainment Inc.; DualRex is not affiliated with Sony."
 FOOT_L2 = "Hold L2, then press a button. Without L2 every button goes back to page 1. DualSense is a trademark of Sony Interactive Entertainment Inc.; DualRex is not affiliated with Sony."
 
 # Anchors use the photo's coordinates normalized to 1000 pixels wide.
@@ -104,13 +104,13 @@ def callout(key, side, name, anchor, row, route, m, hold):
 def page(n, mode, m, hold, foot):
     s = [f'<section class="page{" hold" if hold else ""}"><header><h1>Controls</h1><div class="mode">{mode}</div>'
          f'<div class="pg">DualSense · {n} / 2</div></header>',
-         '<svg viewBox="0 0 1000 530" class="diagram">', controller()]
+         '<svg viewBox="0 0 1000 590" class="diagram">', controller()]
     for key, side, name, anchor, row, route in ROWS:
         s.append(callout(key, side, name, anchor, row, route, m, hold))
     for key, sign, anc, x in (("L3", -1, "end", 375), ("R3", 1, "start", 675)):   # stick labels sit between the grips
         sx, sy = G(x, 330)
-        s.append(lead([(sx, 388), (sx, sy)]))
-        s.append(text_block(500 + sign*9, 414, anc, f"{key} (press stick)", *m[key]))
+        s.append(lead([(sx, 524), (sx, sy)]))
+        s.append(text_block(500 + sign*9, 550, anc, f"{key} (press stick)", *m[key]))
     s.append(lead([(500, 58 if m["Touch"][1] else 42), G(500, 60)]))
     s.append(text_block(500, 30, "middle", "Touchpad", *m["Touch"]))
     s.append(f'</svg><footer>{html.escape(foot)}'

@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 flags="-debug-info-format none -c release --arch arm64 --arch x86_64"
-swift build --disable-sandbox $flags
+swift build --disable-sandbox $flags -Xlinker -rpath -Xlinker @executable_path/../Frameworks
 app=build/DualRex.app
 rm -rf "$app" && mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build --disable-sandbox $flags --show-bin-path)/DualRex" "$app/Contents/MacOS/"
@@ -25,5 +25,14 @@ EOF
 for bundle in "$(swift build --disable-sandbox $flags --show-bin-path)"/*.bundle; do
     [ ! -d "$bundle" ] || cp -R "$bundle" "$app/Contents/Resources/"
 done
+mkdir -p "$app/Contents/Frameworks"
+framework=$(find .build/artifacts -name Sparkle.framework -type d -print -quit)
+[ -n "$framework" ] || { echo "Sparkle.framework missing" >&2; exit 1; }
+ditto "$framework" "$app/Contents/Frameworks/Sparkle.framework"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$app/Contents/Resources/Sparkle-LICENSE.txt"
+if [ -n "${SPARKLE_PUBLIC_KEY:-}" ]; then
+    /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://tjsousa.github.io/dualrex/appcast.xml" "$app/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $SPARKLE_PUBLIC_KEY" "$app/Contents/Info.plist"
+fi
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
 echo "built $app (unsigned local build)"

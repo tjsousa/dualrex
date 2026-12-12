@@ -19,7 +19,7 @@ I chose the tools below for my own setup and recommend every one of them. You ca
 
 ## Controls
 
-Hold **L2** to switch every button to its second action. Open **Manage → Default CheatSheet** for the printable version:
+Hold **L2** to switch every button to its second action. Open **Layouts → Default CheatSheet** for the printable version:
 [docs/cheatsheet.pdf](docs/cheatsheet.pdf) (generate the print-ready HTML with `python3 docs/cheatsheet.py /tmp/controls.html`,
 then print it to PDF in a browser).
 
@@ -27,27 +27,33 @@ then print it to PDF in a browser).
 
 ![Controls with L2 held](docs/controls-2.png)
 
-The diagrams show my layout. Its buttons send macOS keystrokes, and its left stick sends scroll events. A label like “Split right” describes what happens when the receiving app handles that input. The touchpad binding requires a controller that DualRex recognizes as a DualSense with a touchpad button.
+The diagrams show my layout. Its buttons send keyboard shortcuts or named Rex actions, and its left stick sends scroll events. A label like “Split right” describes what happens when the receiving app handles that input. The touchpad binding requires a controller that DualRex recognizes as a DualSense with a touchpad button.
 
-### Shortcuts my layout expects
+### What the default layout needs
 
-| Tool | What to set up |
+The default layout calls Rex’s built-in CLI actions directly. No DualRex Lua script, Hyper-key bindings, or edits to `init.lua` are required. Install Rex in `/Applications`, open its Mac client, and enable Rex Remote Control. DualRex uses Rex’s bundled CLI and its configured connections.
+
+| Tool | Setup |
 | --- | --- |
-| Rex | Use **Controls → Set Up Rex…** to copy the setup, or merge the bindings you want from [the optional Rex config](Sources/DualRexCore/rex-init.lua) into `~/.config/rex/init.lua`. Most use Control+Option+Command plus a letter. For example, L2+R1 sends Control+Option+Command+R, which the script binds to a handler that normally queues Rex’s `pane.split.right` action. |
-| rex-open | Install the picker for L3 (Option+Command+O) to open the `rex_open` action. Inside the picker the script sends Escape, Control+Y, Control+T, Return or Control+D, depending on the button. These rely on the picker’s fzf bindings. |
-| Claude Code | In a pane detected as `claude`, Create types `/copy` and Return. Options sends Shift+Tab for mode switching. |
-| tuicr | In a pane detected as `tuicr`, the script writes tuicr’s own keys, including `{` and `}` for files, `]` for the next hunk and `c` for a line comment. If you have rebound those commands, update the corresponding entries in the Lua file. |
-| Ghostty | Bind the global quick terminal shortcut to Option+Escape for R3. |
-| Wispr Flow | Set push-to-talk to Command+Shift+Escape (hold R2) and hands-free dictation to Command+Shift+Space (click the touchpad). |
-| Shoji | Match the right-stick flicks to your window shortcuts. Left and right send Control+Option with the left and right bracket keys. Down sends Control+Option with the grave accent key, and up adds Shift. These names assume a US keyboard. |
+| Rex | Enable Remote Control. Tabs, sessions, splits, pane focus, activity, mode switching, and quick terminal use named actions. |
+| Claude Code / tuicr / fzf | The default JSON contains foreground-process rules for their contextual controls. Context rules run only when Rex identifies one owned focused terminal. With ambiguous context, the standard Rex action runs without a tool-specific override. Dictation transfer always stops on ambiguity. |
+| Ghostty | On This Mac the touchpad sends Option+Escape. Match this to your global quick-terminal shortcut. This stays local even with a remote target selected. |
+| Wispr Flow | Match push-to-talk to Command+Shift+Escape (R2) and hands-free dictation to Command+Shift+Space (R3). |
+| Shoji | Match right-stick flicks to Control+Option+[ / ], Control+Option+grave accent, and Control+Option+Shift+grave accent. |
 
-You can also change the JSON to match your existing shortcuts. Return, Escape, Backspace, arrows and Control+Return go straight to the focused app and have whatever meaning it gives them.
+L1/R1 immediately switch to the previous/next tab. Hold L2 and flick the left stick left/up to move a tab backward, or right/down to move it forward. L2 + right stick moves the pane in the indicated direction. Return the stick to centre between moves; ordinary scrolling/window switching is suppressed for these layered gestures. L2+L1 splits down; L2+R1 splits right. L2+R2 toggles the local cheatsheet panel, including when a remote target is selected.
 
-### What the Lua file adds
+Create cycles targets in builds with remote routing; the local-only app has no additional targets. L2+Create zooms the pane. L2+Touchpad toggles the selected target’s Rex quick terminal. While the Ghostty quake terminal has focus, keys, scroll, paste and dictation stay on the Mac; Rex operations pause until it closes or loses focus. L2+L3 opens Rex’s built-in Go to Anything picker. Insert Path is unassigned.
 
-Rex runs this file when you add it to your Rex config. Importing a DualRex layout loads only JSON. The script registers named Rex actions, binds shortcuts to them, and checks the foreground process of the focused terminal pane. A single shortcut can then open a split in Rex, accept a row in the picker or advance a hunk in tuicr. The picker check treats both `fzf` and a foreground `/bin/sh` as the picker, so another shell wrapper can match too.
+`rex-open` remains an optional third-party tool with its own setup. It is not required by the default layout; its output-scanning picker has different capabilities from Rex’s built-in picker. Existing user Lua configurations are left untouched.
 
-For another tool running inside Rex, extend a `pad(...)` entry’s process-to-keys table. For example, adding `less = " "` alongside `tuicr = "]"` in `pad_split_right` makes L2+R1 advance a page in a pane detected as `less`. The JSON can stay the same because Rex still receives the same shortcut. For an app outside Rex, put that app’s keyboard shortcut directly in your layout. If you share a layout that depends on custom Rex actions, include the matching Lua snippet and installation instructions alongside the JSON.
+### Actions and contextual rules
+
+One gesture engine handles native controllers and Pro Steam input, including press/release, L2, long press, repeat, scrolling, and flicks. Layouts describe keys or named actions; adapters execute them locally or through Rex. Pro routing does not replace layouts with a separate hardcoded button table.
+
+For example, `rexSplitRight` normally invokes `pane.split.right`. A rule for `fzf` sends Return instead, and a rule for `tuicr` sends `]`. These rules live in the layout JSON rather than in a Rex script. Process names match exactly; the old broad `/bin/sh` picker heuristic is not used.
+
+For an app outside Rex, use its keyboard shortcuts in a layout. For another terminal tool, add a `rules` or `l2Rules` entry with its `process` name and either a `key` or `text` output. `submit: true` explicitly adds Return to a text rule. Shared layouts are data rather than executable Lua or Swift. However, a text rule with `submit: true` types and submits to the target program, so review those rules before importing a layout.
 
 ## Install
 
@@ -56,7 +62,7 @@ brew install --cask tjsousa/cask/dualrex
 ```
 
 The cask installs the released app, which also contains the optional paid Pro
-features (layout editor, automatic per-app layouts, automatic updates). Everything in this
+features (layout editor, automatic per-app layouts). Everything in this
 README works without a licence.
 
 > **Beta:** releases aren't notarized by Apple yet. Open DualRex once; macOS blocks it, so click
@@ -82,7 +88,7 @@ open /Applications/DualRex.app
 swift test --disable-sandbox              # default mapping and key handling
 ```
 
-The source build has no automatic updates. macOS may ask for Accessibility access again
+Source builds only enable automatic updates when built with `SPARKLE_PUBLIC_KEY`; released builds include the updater configuration. macOS may ask for Accessibility access again
 after each rebuild, because the unsigned app's identity changes.
 
 `DualRexCore` exports the Codable layout model, JSON validation, the mapping engine and the
@@ -92,20 +98,23 @@ after each rebuild, because the unsigned app's identity changes.
 
 DualRex ships one [Default JSON layout for Rex and Claude](Sources/DualRexCore/Layouts/rex-claude.json). To make your own, copy that file into the layouts folder below, give it a unique `id` and a descriptive `name`, then change the keys. For example, to make a tap on Cross save in an editor that uses Command+S, set its `key` to `{"code": 1, "modifiers": ["command"]}`.
 
-Pick a layout in the menu (⌘1–⌘9 while it's open). **Manage → Import…** accepts
+Pick a layout in the menu (⌘1–⌘9 while it's open). **Layouts → Import…** accepts
 an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
 validated, saved and selected; duplicate IDs get a new ID so existing files survive.
-**Manage → Show in Finder** opens `~/Library/Application Support/DualRex/Layouts`.
+**Layouts → Show in Finder** opens `~/Library/Application Support/DualRex/Layouts`.
 Files edited by hand are reloaded when the menu opens. Invalid files are skipped
 with a notice. The bundled default is always available.
 
 Use the bundled JSON as the format reference: `id`, `name`, `apps` (bundle IDs),
 `bindings`, `scroll` (left stick), and optional `flick` (right stick direction keys).
+Version 2 adds named actions and process rules. Versionless/1 key layouts remain supported.
 Each binding has `button`, `key`, `repeats`, optional `l2`, and optional `longPress`
-(`key` and `after` in seconds). Keys use macOS virtual key codes and a `modifiers`
+(`key`, optional `action` and `rules`, and `after` in seconds). Keys use macOS virtual key codes and a `modifiers`
 array containing `control`, `option`, `shift`, and/or `command`. L2 is the layer
 modifier. Long press and repeat cannot be enabled together. Repeat starts after
 0.35 seconds, then runs every 0.05 seconds; L2 actions do not repeat.
+
+`action` and `l2Action` select semantic operations such as `cycleTarget`, `rexNextTab`, `rexSplitRight`, `dictationHold`, `dictationToggle`, `quickInput`, or `paste`. `rules` and `l2Rules` override those operations for an exact terminal process. The `key` remains the configurable shortcut for dictation and supports legacy layouts; Rex operations do not fall back to custom Hyper shortcuts. A key with `local: true` always targets the Mac, even when a remote Rex device is selected.
 
 Layouts are freely readable, editable and shareable JSON. The free app ignores
 `apps`; Pro can use those bundle IDs for automatic switching. Both builds share
@@ -114,11 +123,14 @@ the same layout import and manual selection behavior.
 
 ## DualRex Pro
 
+The open-source core includes local controller input, local keyboard/Rex adapters, the complete gesture engine, JSON layouts, contextual rules, import, and manual selection. Pro adds Steam Link input, remote target discovery/cycling, clipboard dictation transfer, visual editing, and automatic layout switching. A licence fallback restores local actions and stops remote routing.
+
 The released app includes optional paid features, unlocked with a licence key from **Unlock
 Pro…** in the menu:
-- **Manage → Edit…**: press a controller button, then the keys it should send.
+- **Layouts → Edit…**: press a controller button, then the keys it should send.
 - **Automatic**: switch layout with the app in front, using each layout's `apps` list.
-- **Automatic updates.**
+
+App updates are available in both editions.
 
 Everything else, including layout files, import and manual switching, is free and open source.
 
@@ -139,3 +151,9 @@ licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 The photo is scaled and overlaid with control callouts in `docs/cheatsheet.pdf`
 and `docs/controls-1.png` / `docs/controls-2.png`; those annotated sheets are also
 CC BY-SA 4.0. This asset licence is separate from the code licence.
+
+`paste` is available in layouts and the Pro editor but has no default gesture. Local paste uses the focused app’s clipboard handling; Pro remote paste transfers text to a uniquely resolved Rex terminal without pressing Enter.
+
+Adapter hooks consume `BindingOutput` events and `InputPhase` values. Action identifiers are open strings (for example `custom.nextItem`), so another adapter can implement new operations without changing the JSON schema. The built-in adapters handle known identifiers and report unsupported operations; importing a name does not install or execute an adapter.
+
+`l2LeftStick` and `l2RightStick` map `left`, `right`, `up`, and `down` to action identifiers. These optional fields leave older layouts unchanged.

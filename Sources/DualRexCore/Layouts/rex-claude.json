@@ -26,7 +26,19 @@
           ]
         },
         "after": 0.4
-      }
+      },
+      "l2Action": "rexNewTab",
+      "l2Rules": [
+        {
+          "process": "fzf",
+          "key": {
+            "code": 17,
+            "modifiers": [
+              "control"
+            ]
+          }
+        }
+      ]
     },
     {
       "button": "circle",
@@ -42,7 +54,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexClosePane"
     },
     {
       "button": "square",
@@ -58,7 +71,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexCloseTab"
     },
     {
       "button": "triangle",
@@ -78,7 +92,24 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "rexActivity",
+      "l2Action": "rexGoTo",
+      "rules": [
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 8,
+            "modifiers": []
+          }
+        }
+      ],
+      "l2Rules": [
+        {
+          "process": "tuicr",
+          "text": ";c"
+        }
+      ]
     },
     {
       "button": "left",
@@ -94,7 +125,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexPreviousPane"
     },
     {
       "button": "right",
@@ -110,7 +142,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexNextPane"
     },
     {
       "button": "up",
@@ -126,7 +159,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexPreviousSession"
     },
     {
       "button": "down",
@@ -142,7 +176,8 @@
           "option",
           "command"
         ]
-      }
+      },
+      "l2Action": "rexNextSession"
     },
     {
       "button": "l1",
@@ -156,13 +191,44 @@
       },
       "repeats": false,
       "l2": {
-        "code": 32,
+        "code": 2,
         "modifiers": [
           "control",
           "option",
           "command"
         ]
-      }
+      },
+      "action": "rexPreviousTab",
+      "l2Action": "rexSplitDown",
+      "rules": [
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 33,
+            "modifiers": [
+              "shift"
+            ]
+          }
+        }
+      ],
+      "l2Rules": [
+        {
+          "process": "fzf",
+          "key": {
+            "code": 2,
+            "modifiers": [
+              "control"
+            ]
+          }
+        },
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 46,
+            "modifiers": []
+          }
+        }
+      ]
     },
     {
       "button": "r1",
@@ -182,7 +248,36 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "rexNextTab",
+      "l2Action": "rexSplitRight",
+      "rules": [
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 30,
+            "modifiers": [
+              "shift"
+            ]
+          }
+        }
+      ],
+      "l2Rules": [
+        {
+          "process": "fzf",
+          "key": {
+            "code": 36,
+            "modifiers": []
+          }
+        },
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 30,
+            "modifiers": []
+          }
+        }
+      ]
     },
     {
       "button": "options",
@@ -202,7 +297,24 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "rexMode",
+      "l2Action": "rexFloat",
+      "rules": [
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 15,
+            "modifiers": []
+          }
+        }
+      ],
+      "l2Rules": [
+        {
+          "process": "tuicr",
+          "text": ";p"
+        }
+      ]
     },
     {
       "button": "create",
@@ -222,33 +334,70 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "cycleTarget",
+      "l2Action": "rexZoom"
     },
     {
       "button": "l3",
       "key": {
-        "code": 31,
+        "code": 8,
         "modifiers": [
+          "control",
           "option",
           "command"
         ]
       },
       "repeats": false,
       "l2": {
-        "code": 35,
+        "code": 31,
         "modifiers": [
-          "control",
           "option",
           "command"
         ]
-      }
+      },
+      "action": "rexCopy",
+      "l2Action": "rexOpenPicker",
+      "rules": [
+        {
+          "process": "fzf",
+          "key": {
+            "code": 16,
+            "modifiers": [
+              "control"
+            ]
+          }
+        },
+        {
+          "process": "tuicr",
+          "key": {
+            "code": 16,
+            "modifiers": []
+          }
+        },
+        {
+          "process": "claude",
+          "text": "/copy",
+          "submit": true
+        }
+      ],
+      "l2Rules": [
+        {
+          "process": "fzf",
+          "key": {
+            "code": 53,
+            "modifiers": []
+          }
+        }
+      ]
     },
     {
       "button": "r3",
       "key": {
-        "code": 53,
+        "code": 49,
         "modifiers": [
-          "option"
+          "shift",
+          "command"
         ]
       },
       "repeats": false,
@@ -259,7 +408,9 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "dictationToggle",
+      "l2Action": "rexDirectory"
     },
     {
       "button": "r2",
@@ -278,18 +429,30 @@
           "option",
           "command"
         ]
-      }
+      },
+      "action": "dictationHold",
+      "l2Action": "cheatsheet"
     },
     {
       "button": "touchpad",
       "key": {
-        "code": 49,
+        "code": 53,
         "modifiers": [
-          "shift",
+          "option"
+        ],
+        "local": true
+      },
+      "repeats": false,
+      "l2": {
+        "code": 12,
+        "modifiers": [
+          "control",
+          "option",
           "command"
         ]
       },
-      "repeats": false
+      "l2Action": "rexQuickTerminal",
+      "action": "quickInput"
     }
   ],
   "scroll": true,
@@ -299,21 +462,24 @@
       "modifiers": [
         "control",
         "option"
-      ]
+      ],
+      "local": true
     },
     "right": {
       "code": 30,
       "modifiers": [
         "control",
         "option"
-      ]
+      ],
+      "local": true
     },
     "down": {
       "code": 50,
       "modifiers": [
         "control",
         "option"
-      ]
+      ],
+      "local": true
     },
     "up": {
       "code": 50,
@@ -321,7 +487,21 @@
         "control",
         "option",
         "shift"
-      ]
+      ],
+      "local": true
     }
+  },
+  "version": 2,
+  "l2LeftStick": {
+    "left": "rexMoveTabBackward",
+    "up": "rexMoveTabBackward",
+    "right": "rexMoveTab",
+    "down": "rexMoveTab"
+  },
+  "l2RightStick": {
+    "left": "rexMovePaneLeft",
+    "right": "rexMovePaneRight",
+    "up": "rexMovePaneUp",
+    "down": "rexMovePaneDown"
   }
 }
