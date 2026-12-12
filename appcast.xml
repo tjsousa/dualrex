@@ -3,6 +3,14 @@
   <channel>
     <title>DualRex</title>
     <item>
+      <title>DualRex 0.2.0</title>
+      <pubDate>Sat, 12 Dec 2026 11:17:41 GMT</pubDate>
+      <sparkle:version>0.2.0.11</sparkle:version>
+      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/tjsousa/dualrex/releases/download/v0.2.0/DualRex-0.2.0.zip" length="4402126" type="application/octet-stream" sparkle:edSignature="8r9uamZm+gEubwwJU/OH7yXKg/9dlfuFvMowkdRWi7PB70PNWozldJXZQ4z/QRf0LBsPzIgvm1qVNDtiQS9RAg==" />
+    </item>
+    <item>
       <title>DualRex 0.1.0</title>
       <pubDate>Sat, 05 Dec 2026 23:45:59 GMT</pubDate>
       <sparkle:version>0.1.0.10</sparkle:version>
