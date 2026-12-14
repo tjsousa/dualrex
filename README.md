@@ -58,7 +58,7 @@ For an app outside Rex, use its keyboard shortcuts in a layout. For another term
 ## Install
 
 ```sh
-brew install --cask tjsousa/cask/dualrex
+brew install --cask tjsousa/tap/dualrex
 ```
 
 The cask installs the released app, which also contains the optional paid Pro
