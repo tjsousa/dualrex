@@ -1,83 +1,121 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="DualRex icon"></p>
+<p align="center"><img src="docs/icon.png" width="104" alt="DualRex icon"></p>
 
 # DualRex
 
-A macOS menu-bar app that turns a DualSense™ wireless controller, or any game controller
-macOS supports, into a keyboard for terminal and coding-agent work.
+### Control your coding agents from the couch.
 
-<p align="center"><img src="docs/demo.gif" alt="DualRex controlling a Raspberry Pi Rex session" width="640"></p>
+Dictate prompts, review changes, switch sessions and approve actions with a game controller.
 
-I chose the tools below for my own setup and recommend every one of them. You can use DualRex with your own tools by mapping buttons to the shortcuts you already use. My bundled **Default** layout uses:
+**Claude Desktop · Codex · Claude Code · Rex · macOS**
 
-- [Rex](https://www.superlogical.com/rex), the terminal multiplexer by Superlogical: panes, tabs and sessions;
-- [Claude Code](https://claude.com/claude-code) ([docs](https://code.claude.com/docs)), running in Rex;
-- [rex-open](https://github.com/HaydenMeloche/rex-open), Rex's file and directory picker;
-- [tuicr](https://github.com/agavra/tuicr), the terminal code reviewer, for reviewing Claude Code's changes;
-- [Ghostty](https://ghostty.org)'s quick terminal;
-- [Wispr Flow](https://wisprflow.ai) push-to-talk and hands-free dictation;
-- [Shoji](https://shojimac.com) window switching.
+<p align="center"><img src="docs/demo/overview.gif" alt="Dictating a prompt into Codex, opening the DualRex cheatsheet and splitting panes in Rex with a gamepad" width="720"></p>
 
-## Controls
+RSI got me looking for ways to spend less time at the keyboard. I already had a PlayStation controller on the couch, so I wrote a Lua script for my terminal. That grew into DualRex. [Here’s my setup](#my-original-setup).
 
-Hold **L2** to switch every button to its second action. Open **Layouts → Default CheatSheet** for the printable version:
-[docs/cheatsheet.pdf](docs/cheatsheet.pdf) (generate the print-ready HTML with `python3 docs/cheatsheet.py /tmp/controls.html`,
-then print it to PDF in a browser).
+## Try it on your Mac
 
-![Default controls](docs/controls-1.png)
-
-![Controls with L2 held](docs/controls-2.png)
-
-The diagrams show my layout. Its buttons send keyboard shortcuts or named Rex actions, and its left stick sends scroll events. A label like “Split right” describes what happens when the receiving app handles that input. The touchpad binding requires a controller that DualRex recognizes as a DualSense with a touchpad button.
-
-### What the default layout needs
-
-The default layout calls Rex’s built-in CLI actions directly. No DualRex Lua script, Hyper-key bindings, or edits to `init.lua` are required. Install Rex in `/Applications`, open its Mac client, and enable Rex Remote Control. DualRex uses Rex’s bundled CLI and its configured connections.
-
-| Tool | Setup |
-| --- | --- |
-| Rex | Enable Remote Control. Tabs, sessions, splits, pane focus, activity, mode switching, and quick terminal use named actions. |
-| Claude Code / tuicr / fzf | The default JSON contains foreground-process rules for their contextual controls. Context rules run only when Rex identifies one owned focused terminal. With ambiguous context, the standard Rex action runs without a tool-specific override. Dictation transfer always stops on ambiguity. |
-| Ghostty | On This Mac the touchpad sends Option+Escape. Match this to your global quick-terminal shortcut. This stays local even with a remote target selected. |
-| Wispr Flow | Match push-to-talk to Command+Shift+Escape (R2) and hands-free dictation to Command+Shift+Space (R3). |
-| Shoji | Match right-stick flicks to Control+Option+[ / ], Control+Option+grave accent, and Control+Option+Shift+grave accent. |
-
-L1/R1 immediately switch to the previous/next tab. Hold L2 and flick the left stick left/up to move a tab backward, or right/down to move it forward. L2 + right stick moves the pane in the indicated direction. Return the stick to centre between moves; ordinary scrolling/window switching is suppressed for these layered gestures. L2+L1 splits down; L2+R1 splits right. L2+R2 toggles the local cheatsheet panel, including when a remote target is selected.
-
-Create cycles targets in builds with remote routing; the local-only app has no additional targets. L2+Create zooms the pane. L2+Touchpad toggles the selected target’s Rex quick terminal. While the Ghostty quake terminal has focus, keys, scroll, paste and dictation stay on the Mac; Rex operations pause until it closes or loses focus. L2+L3 opens Rex’s built-in Go to Anything picker. Insert Path is unassigned.
-
-`rex-open` remains an optional third-party tool with its own setup. It is not required by the default layout; its output-scanning picker has different capabilities from Rex’s built-in picker. Existing user Lua configurations are left untouched.
-
-### Actions and contextual rules
-
-One gesture engine handles native controllers and Pro Steam input, including press/release, L2, long press, repeat, scrolling, and flicks. Layouts describe keys or named actions; adapters execute them locally or through Rex. Pro routing does not replace layouts with a separate hardcoded button table.
-
-For example, `rexSplitRight` normally invokes `pane.split.right`. A rule for `fzf` sends Return instead, and a rule for `tuicr` sends `]`. These rules live in the layout JSON rather than in a Rex script. Process names match exactly; the old broad `/bin/sh` picker heuristic is not used.
-
-For an app outside Rex, use its keyboard shortcuts in a layout. For another terminal tool, add a `rules` or `l2Rules` entry with its `process` name and either a `key` or `text` output. `submit: true` explicitly adds Return to a text rule. Shared layouts are data rather than executable Lua or Swift. However, a text rule with `submit: true` types and submits to the target program, so review those rules before importing a layout.
-
-## Install
+Use Codex or Claude Desktop directly, or control terminal sessions in Rex. [Download DualRex 0.3.0](https://github.com/tjsousa/dualrex/releases/tag/v0.3.0) or install it with Homebrew.
 
 ```sh
 brew install --cask tjsousa/tap/dualrex
 ```
 
-The cask installs the released app, which also contains the optional paid Pro
-features (layout editor, automatic per-app layouts). Everything in this
-README works without a licence.
+1. Connect your controller over Bluetooth or USB. Open DualRex and check the menu bar for its name.
+2. Allow DualRex in **System Settings → Privacy & Security → Accessibility** for shortcuts and scrolling. If macOS blocks the unnotarized beta, click **Done**, then **Open Anyway** under Privacy & Security.
+3. Choose a layout in the free app and bring the matching app to the front. Pro follows the active app automatically. Use **Pause** before playing a game.
 
-> **Beta:** releases aren't notarized by Apple yet. Open DualRex once; macOS blocks it, so click
-> **Done**. Then go to System Settings → Privacy & Security, scroll to Security, and click **Open
-> Anyway** (it shows for about an hour after the blocked launch). Each update may need
-> Accessibility allowed again.
+| Layout | Try this first |
+| --- | --- |
+| [Codex](Sources/DualRexCore/Layouts/dualrex-codex.json) | Open two chats in the Codex Mac app. Use the shoulders to switch chats or press the top face button to find one that needs attention. |
+| [Claude](Sources/DualRexCore/Layouts/dualrex-claude.json) | Open Claude Desktop. Hold the left trigger and press the top face button to search. |
+| [Rex](Sources/DualRexCore/Layouts/rex-claude.json) | Run Claude Code or Codex in [Rex](https://www.superlogical.com/rex). Enable Rex Remote Control and use the shoulders to switch terminal tabs. [Rex setup](#rex-setup) |
 
-The first line of DualRex's menu shows what's missing (Accessibility, a controller) and opens the
-right settings; the menu-bar icon turns bold once it's ready. On first launch, grant **Accessibility** access (System Settings → Privacy & Security →
-Accessibility), since DualRex sends key presses to other apps. Use the menu to turn it off
-while gaming, or to launch it at login.
+In Free, **Dictation → Shortcut** uses your layout’s keys. Record your own under **Settings → Dictation Shortcuts…**. Pro also includes two ready-to-use presets. Keep your dictation app running.
+
+| Preset | Hold right trigger | Press right stick |
+| --- | --- | --- |
+| [Wispr Flow](https://docs.wisprflow.ai/articles/6391241694-use-flow-hands-free) | Fn | Fn + Space |
+| [Superwhisper](https://superwhisper.com/docs/get-started/quickstart) (Pro) | Right Command | Option + Space |
+
+Remote Rex dictation requires Wispr Flow. If you use Shortcut remotely, match the keys to Wispr Flow.
+
+## Layouts
+
+Pick a layout in the menu (⌘1–⌘9) or paste a shared link under **Layouts → Import…**. [Pro](#free-vs-pro) follows the app you’re using.
+
+Want to change a button? [Build your own layout](docs/building-a-layout.md) with a text editor or record shortcuts in Pro under **Layout → Edit…**.
+
+## Controller cheatsheets
+
+Hold the left trigger, then press the right trigger to show or hide your controls. Use the D-pad to flip pages. Prefer a printout? Grab a PDF below.
+
+| Controller | Rex | Codex | Claude |
+| --- | --- | --- | --- |
+| DualSense | [Rex](docs/controllers/rex-dualsense.pdf) | [Codex](docs/controllers/codex-dualsense.pdf) | [Claude](docs/controllers/claude-dualsense.pdf) |
+| DualShock 4 | [Rex](docs/controllers/rex-dualshock-4.pdf) | [Codex](docs/controllers/codex-dualshock-4.pdf) | [Claude](docs/controllers/claude-dualshock-4.pdf) |
+| Xbox | [Rex](docs/controllers/rex-xbox.pdf) | [Codex](docs/controllers/codex-xbox.pdf) | [Claude](docs/controllers/claude-xbox.pdf) |
+| Switch Pro | [Rex](docs/controllers/rex-switch-pro.pdf) | [Codex](docs/controllers/codex-switch-pro.pdf) | [Claude](docs/controllers/claude-switch-pro.pdf) |
+| Other gamepads | [Rex](docs/controllers/rex-gamepad.pdf) | [Codex](docs/controllers/codex-gamepad.pdf) | [Claude](docs/controllers/claude-gamepad.pdf) |
+
+The generic guide uses an 8BitDo Pro 2. “South” means the bottom face button. Buttons vary by controller and connection.
+
+No touchpad? In Rex, try holding View or − for the local terminal, or Menu or + for quick input.
+
+## Free vs Pro
+
+**Leave your Mac at your desk.** With DualRex Pro, you can control your coding agents from the couch or on the go. Pick up your controller, check what changed on your iPad or TV, and tell your agent what to tackle next.
+
+| Switch apps | Control Rex on iPad | Mirror your Mac to TV |
+| :---: | :---: | :---: |
+| [![Automatic layouts](docs/demo/automatic.gif)](docs/demo/automatic.gif) | [![Steam Link and Rex](docs/demo/ipad.gif)](docs/demo/ipad.gif) | [![Steam Link and AirPlay](docs/demo/airplay.gif)](docs/demo/airplay.gif) |
+
+Click a demo to enlarge it. I use Steam Link on Apple TV with Rex on a separate iPad, or pair my controller with my iPhone and mirror my Mac to the TV over AirPlay.
+
+| Feature | Free | Pro |
+| --- | :---: | :---: |
+| Local control and cheatsheets | ✓ | ✓ |
+| Custom dictation shortcuts | ✓ | ✓ |
+| Wispr Flow and Superwhisper presets | — | ✓ |
+| Layout import and automatic update checks | ✓ | ✓ |
+| Layout switching | Manual | Automatic |
+| Layout editing | Text editor | Visual editor |
+| Steam Link controller input | — | ✓ |
+| Remote Rex control | — | ✓ |
+| Remote dictation | — | ✓ |
+
+**[Buy DualRex Pro ↗](https://buy.polar.sh/polar_cl_80TeQc1uP98oofraCcwNkoWi6XcBrEePSvCov2nl1ze)**  ·  **[Send feedback ↗](https://ask.polyform.to/s/TnosJbJUXqoG)**
+
+## Updates and Accessibility
+
+Both editions check for updates. You choose when to install. If shortcuts or scrolling stop working after an update, remove DualRex from **Privacy & Security → Accessibility** and add it again. For Steam Link, allow Steam there too.
+
+## My original setup
+
+I built DualRex around these tools. I’d recommend them all, but you can use your own shortcuts.
+
+- [Rex](https://www.superlogical.com/rex) keeps my terminal sessions, tabs and panes together.
+  - [rex-open](https://github.com/HaydenMeloche/rex-open) helps me find files and directories from the terminal.
+  - [tuicr](https://github.com/agavra/tuicr) lets me review an agent’s changes one diff at a time.
+- [Claude Code](https://claude.com/claude-code) runs in Rex, often across several projects at once.
+- [Wispr Flow](https://wisprflow.ai) turns my voice into prompts when I hold R2 or press R3 for hands-free dictation.
+- [Ghostty](https://ghostty.org) gives me a quick terminal on my Mac, even when I’m controlling a remote session.
+- [Shoji](https://shojimac.com) lets me switch windows with a flick of the right stick.
+- [Steam Link](https://store.steampowered.com/remoteplay/) lets me stream my Mac to my iPhone and use a controller paired with the phone from the couch.
+
+## Rex setup
+
+Install Rex in `/Applications`, open it and enable **Remote Control**. DualRex uses the bundled Rex CLI. You can leave your Lua config alone.
+
+- **L1 / R1** switch tabs. Hold **L2** and flick the left stick to reorder tabs or the right stick to move panes.
+- **Touchpad** opens Ghostty on your Mac if you’ve set its global shortcut to Option + Esc. **L2 + Touchpad** opens Rex quick input.
+- **Create** switches devices in Pro. With the iPad selected, hold **R2** to dictate with Wispr Flow on the Mac. Release to paste, then press Cross to send.
+- **Dictation** in the Rex layout uses ⌘⇧Esc for push-to-talk and ⌘⇧Space for hands-free. For Wispr Flow’s default shortcuts, choose its preset in Pro.
+
+See the [controller guides](#controller-cheatsheets) for the rest and [Building a Layout](docs/building-a-layout.md) for tool-specific controls.
 
 ## Run from source
 
-Requires macOS 13 or later and Xcode 15 or later (Swift 5.9).
+You’ll need macOS 13+ and Xcode 15+. This builds the open-source edition. For in-app Pro activation, use the [release build](#try-it-on-your-mac).
 
 ```sh
 git clone https://github.com/tjsousa/dualrex.git
@@ -88,51 +126,7 @@ open /Applications/DualRex.app
 swift test --disable-sandbox              # default mapping and key handling
 ```
 
-Source builds only enable automatic updates when built with `SPARKLE_PUBLIC_KEY`; released builds include the updater configuration. macOS may ask for Accessibility access again
-after each rebuild, because the unsigned app's identity changes.
-
-`DualRexCore` exports the Codable layout model, JSON validation, the mapping engine and the
-`LayoutProvider.currentLayout()` extension point.
-
-## Layouts
-
-DualRex ships one [Default JSON layout for Rex and Claude](Sources/DualRexCore/Layouts/rex-claude.json). To make your own, copy that file into the layouts folder below, give it a unique `id` and a descriptive `name`, then change the keys. For example, to make a tap on Cross save in an editor that uses Command+S, set its `key` to `{"code": 1, "modifiers": ["command"]}`.
-
-Pick a layout in the menu (⌘1–⌘9 while it's open). **Layouts → Import…** accepts
-an HTTPS JSON URL (including raw gists), or a single-file gist page. Imports are
-validated, saved and selected; duplicate IDs get a new ID so existing files survive.
-**Layouts → Show in Finder** opens `~/Library/Application Support/DualRex/Layouts`.
-Files edited by hand are reloaded when the menu opens. Invalid files are skipped
-with a notice. The bundled default is always available.
-
-Use the bundled JSON as the format reference: `id`, `name`, `apps` (bundle IDs),
-`bindings`, `scroll` (left stick), and optional `flick` (right stick direction keys).
-Version 2 adds named actions and process rules. Versionless/1 key layouts remain supported.
-Each binding has `button`, `key`, `repeats`, optional `l2`, and optional `longPress`
-(`key`, optional `action` and `rules`, and `after` in seconds). Keys use macOS virtual key codes and a `modifiers`
-array containing `control`, `option`, `shift`, and/or `command`. L2 is the layer
-modifier. Long press and repeat cannot be enabled together. Repeat starts after
-0.35 seconds, then runs every 0.05 seconds; L2 actions do not repeat.
-
-`action` and `l2Action` select semantic operations such as `cycleTarget`, `rexNextTab`, `rexSplitRight`, `dictationHold`, `dictationToggle`, `quickInput`, or `paste`. `rules` and `l2Rules` override those operations for an exact terminal process. The `key` remains the configurable shortcut for dictation and supports legacy layouts; Rex operations do not fall back to custom Hyper shortcuts. A key with `local: true` always targets the Mac, even when a remote Rex device is selected.
-
-Layouts are freely readable, editable and shareable JSON. The free app ignores
-`apps`; Pro can use those bundle IDs for automatic switching. Both builds share
-the free menu through `DualRexCore.DualRexApplication`, so licence fallback keeps
-the same layout import and manual selection behavior.
-
-## DualRex Pro
-
-The open-source core includes local controller input, local keyboard/Rex adapters, the complete gesture engine, JSON layouts, contextual rules, import, and manual selection. Pro adds Steam Link input, remote target discovery/cycling, clipboard dictation transfer, visual editing, and automatic layout switching. A licence fallback restores local actions and stops remote routing.
-
-The released app includes optional paid features, unlocked with a licence key from **Unlock
-Pro…** in the menu:
-- **Layouts → Edit…**: press a controller button, then the keys it should send.
-- **Automatic**: switch layout with the app in front, using each layout's `apps` list.
-
-App updates are available in both editions.
-
-Everything else, including layout files, import and manual switching, is free and open source.
+Set `SPARKLE_PUBLIC_KEY` to enable updates in a source build. macOS may ask for Accessibility access again after a rebuild.
 
 ## Trademarks
 
@@ -145,15 +139,8 @@ or sponsored by Sony Interactive Entertainment or any of them.
 
 Code: MIT, see [LICENSE](LICENSE).
 
-The controller photo (`docs/dualsense-front.jpg`) is by
-[Chris Woodrich](https://commons.wikimedia.org/wiki/File:Playstation_5_DualSense_controller_in_Midnight_Black,_2026-02-07_(front).jpg),
-licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-The photo is scaled and overlaid with control callouts in `docs/cheatsheet.pdf`
-and `docs/controls-1.png` / `docs/controls-2.png`; those annotated sheets are also
-CC BY-SA 4.0. This asset licence is separate from the code licence.
+The [DualSense photo](Sources/DualRexCore/dualsense-front.jpg) by [Chris Woodrich](https://commons.wikimedia.org/wiki/File:Playstation_5_DualSense_controller_in_Midnight_Black,_2026-02-07_(front).jpg) and the annotated [DualSense guides](docs/controllers) are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-`paste` is available in layouts and the Pro editor but has no default gesture. Local paste uses the focused app’s clipboard handling; Pro remote paste transfers text to a uniquely resolved Rex terminal without pressing Enter.
+The DualShock 4 illustration by Tokyoship (Wikimedia Commons) is licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The DualShock guides add labels and leader lines.
 
-Adapter hooks consume `BindingOutput` events and `InputPhase` values. Action identifiers are open strings (for example `custom.nextItem`), so another adapter can implement new operations without changing the JSON schema. The built-in adapters handle known identifiers and report unsupported operations; importing a name does not install or execute an adapter.
-
-`l2LeftStick` and `l2RightStick` map `left`, `right`, `up`, and `down` to action identifiers. These optional fields leave older layouts unchanged.
+The Xbox and Switch guides use [Xbox One](https://commons.wikimedia.org/wiki/File:Microsoft-Xbox-One-controller.jpg) and [Switch Pro](https://commons.wikimedia.org/wiki/File:Nintendo-Switch-Pro-Controller-FL.jpg) photos by Evan-Amos, released into the public domain. The generic guides use [8BitDo Pro 2](https://commons.wikimedia.org/wiki/File:8BitDo_Pro_2_Bluetooth_gamepad.jpg) by Kyu3a, resized, cropped and annotated. The original photo and the adapted 8BitDo guides are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

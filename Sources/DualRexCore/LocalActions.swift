@@ -15,6 +15,15 @@ public final class LocalActions: ActionAdapter {
         case .key(let key):
             sendControllerKey(key, down: phase != .release, repeated: phase == .repeatPress)
         case .action(let action, let fallback, _):
+            if action == .claudeAttention {
+                guard phase == .press else { return }
+                guard let url = URL(string: "claude://code/needs-input?source=desktop_action"),
+                      NSWorkspace.shared.open(url) else {
+                    onError("Could not open Claude sessions waiting for input.")
+                    return
+                }
+                return
+            }
             if action == .paste {
                 sendControllerKey(Key(code: 9, modifiers: [.command]), down: phase != .release, repeated: phase == .repeatPress)
                 return

@@ -1,10 +1,25 @@
 import GameController
 import CoreGraphics
 
-private let modKeys: [(CGEventFlags, CGKeyCode)] = [(.maskControl, 59), (.maskAlternate, 58), (.maskShift, 56), (.maskCommand, 55)]
+private let modKeys: [(CGEventFlags, CGKeyCode)] = [(.maskControl, 59), (.maskAlternate, 58), (.maskShift, 56), (.maskCommand, 55), (.maskSecondaryFn, 63)]
 
 // Modifier events must stay held with the key for Wispr push-to-talk.
 public func sendControllerKey(_ key: Key, down: Bool, repeated: Bool = false) {
+    for event in controllerEvents(key, down: down, repeated: repeated) {
+        event.post(tap: .cghidEventTap)
+    }
+}
+
+func controllerEvents(_ key: Key, down: Bool, repeated: Bool = false) -> [CGEvent] {
+    // Standalone Fn and right Command produce flagsChanged, including the side-specific Command bit.
+    if key.modifiers.isEmpty, key.code == 63 || key.code == 54 {
+        guard !repeated, let event = CGEvent(keyboardEventSource: nil, virtualKey: key.code, keyDown: down) else { return [] }
+        let rightCommand = CGEventFlags.maskCommand.union(CGEventFlags(rawValue: 0x10))
+        event.type = .flagsChanged
+        event.flags = down ? (key.code == 63 ? .maskSecondaryFn : rightCommand) : []
+        return [event]
+    }
+    var events: [CGEvent] = []
     let mods = modKeys.filter { key.flags.contains($0.0) }
     var held: CGEventFlags = down ? [] : key.flags
     func post(_ code: CGKeyCode, _ pressed: Bool) {
@@ -12,7 +27,7 @@ public func sendControllerKey(_ key: Key, down: Bool, repeated: Bool = false) {
         if code != key.code { event.type = .flagsChanged }
         event.flags = held
         if repeated { event.setIntegerValueField(.keyboardEventAutorepeat, value: 1) }
-        event.post(tap: .cghidEventTap)
+        events.append(event)
     }
     if repeated { held = key.flags; post(key.code, true) }
     else if down {
@@ -22,6 +37,7 @@ public func sendControllerKey(_ key: Key, down: Bool, repeated: Bool = false) {
         post(key.code, false)
         for (flag, code) in mods.reversed() { held.remove(flag); post(code, false) }
     }
+    return events
 }
 
 final class ButtonMapping {
@@ -279,7 +295,7 @@ public final class MappingEngine {
         case .l3: return g.leftThumbstickButton
         case .r3: return g.rightThumbstickButton
         case .r2: return g.rightTrigger
-        case .touchpad: return (g as? GCDualSenseGamepad)?.touchpadButton
+        case .touchpad: return (g as? GCDualSenseGamepad)?.touchpadButton ?? (g as? GCDualShockGamepad)?.touchpadButton
         }
     }
 

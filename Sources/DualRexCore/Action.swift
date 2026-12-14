@@ -45,7 +45,7 @@ extension Key {
             103:"f11",105:"f13",106:"f16",107:"f14",109:"f10",111:"f12",113:"f15",118:"f4",120:"f2",122:"f1"]
         guard let name = special[code] ?? letters[code] else { return nil }
         let prefix = modifiers.map { modifier -> String in
-            switch modifier { case .control: return "ctrl"; case .option: return "alt"; case .shift: return "shift"; case .command: return "cmd" }
+            switch modifier { case .control: return "ctrl"; case .option: return "alt"; case .shift: return "shift"; case .command: return "cmd"; case .fn: return "fn" }
         }
         return (prefix + [name]).joined(separator: "+")
     }
@@ -69,6 +69,7 @@ extension LayoutAction {
 extension LayoutAction {
     public var title: String {
         switch self {
+        case .claudeAttention: return "Sessions Waiting for You"
         case .cheatsheet: return "Show CheatSheet"
         case .cycleTarget: return "Cycle Targets"
         case .paste: return "Paste"

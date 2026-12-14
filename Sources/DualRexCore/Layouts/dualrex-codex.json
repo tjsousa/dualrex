@@ -1,0 +1,219 @@
+{
+  "id": "dualrex-codex",
+  "name": "Codex",
+  "version": 2,
+  "localOnly": true,
+  "apps": [
+    "com.openai.codex"
+  ],
+  "scroll": true,
+  "bindings": [
+    {
+      "button": "cross",
+      "key": {
+        "code": 36,
+        "modifiers": []
+      },
+      "l2": {
+        "code": 45,
+        "modifiers": [
+          "command"
+        ]
+      },
+      "repeats": false
+    },
+    {
+      "button": "circle",
+      "key": {
+        "code": 53,
+        "modifiers": []
+      },
+      "repeats": false
+    },
+    {
+      "button": "square",
+      "key": {
+        "code": 51,
+        "modifiers": []
+      },
+      "repeats": true
+    },
+    {
+      "button": "triangle",
+      "key": {
+        "code": 0,
+        "modifiers": [
+          "command",
+          "option"
+        ]
+      },
+      "l2": {
+        "code": 40,
+        "modifiers": [
+          "command"
+        ]
+      },
+      "repeats": false
+    },
+    {
+      "button": "l1",
+      "key": {
+        "code": 123,
+        "modifiers": [
+          "command",
+          "option"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 33,
+        "modifiers": [
+          "command",
+          "shift"
+        ]
+      }
+    },
+    {
+      "button": "r1",
+      "key": {
+        "code": 124,
+        "modifiers": [
+          "command",
+          "option"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 30,
+        "modifiers": [
+          "command",
+          "shift"
+        ]
+      }
+    },
+    {
+      "button": "create",
+      "key": {
+        "code": 11,
+        "modifiers": [
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 3,
+        "modifiers": [
+          "command",
+          "control"
+        ]
+      }
+    },
+    {
+      "button": "options",
+      "key": {
+        "code": 46,
+        "modifiers": [
+          "control",
+          "shift"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 1,
+        "modifiers": [
+          "command",
+          "option"
+        ]
+      }
+    },
+    {
+      "button": "l3",
+      "key": {
+        "code": 8,
+        "modifiers": [
+          "command"
+        ]
+      },
+      "l2": {
+        "code": 9,
+        "modifiers": [
+          "command"
+        ]
+      },
+      "repeats": false
+    },
+    {
+      "button": "left",
+      "key": {
+        "code": 123,
+        "modifiers": []
+      },
+      "repeats": true
+    },
+    {
+      "button": "right",
+      "key": {
+        "code": 124,
+        "modifiers": []
+      },
+      "repeats": true
+    },
+    {
+      "button": "down",
+      "key": {
+        "code": 125,
+        "modifiers": []
+      },
+      "repeats": true
+    },
+    {
+      "button": "up",
+      "key": {
+        "code": 126,
+        "modifiers": []
+      },
+      "repeats": true
+    },
+    {
+      "button": "r3",
+      "key": {
+        "code": 49,
+        "modifiers": [
+          "shift",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "action": "dictationToggle",
+      "l2": {
+        "code": 31,
+        "modifiers": [
+          "command",
+          "option",
+          "shift"
+        ]
+      }
+    },
+    {
+      "button": "r2",
+      "key": {
+        "code": 53,
+        "modifiers": [
+          "shift",
+          "command"
+        ]
+      },
+      "repeats": false,
+      "l2": {
+        "code": 2,
+        "modifiers": [
+          "control",
+          "option",
+          "command"
+        ]
+      },
+      "action": "dictationHold",
+      "l2Action": "cheatsheet"
+    }
+  ]
+}

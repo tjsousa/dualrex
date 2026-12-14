@@ -1,7 +1,7 @@
 {
   "id": "rex-claude",
-  "name": "Default",
-  "apps": [],
+  "name": "Rex",
+  "apps": ["com.superlogical.rex"],
   "bindings": [
     {
       "button": "cross",

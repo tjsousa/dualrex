@@ -5,21 +5,21 @@ public final class LayoutStore: LayoutProvider {
     public private(set) var layouts: [Layout] = []
     public private(set) var selectedID: String
     private var sources: [String: URL] = [:]
-    private let bundled: Layout
+    private let bundled: [Layout]
     private let defaults: UserDefaults
 
     public init(folder: URL? = nil, defaults: UserDefaults = .standard) throws {
         self.folder = folder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("DualRex/Layouts", isDirectory: true)
         self.defaults = defaults
-        bundled = try Layout.bundled()
-        selectedID = defaults.string(forKey: "layout") ?? bundled.id
+        bundled = try Layout.builtInIDs.map { try Layout.bundled($0) }
+        selectedID = defaults.string(forKey: "layout") ?? bundled[0].id
         try FileManager.default.createDirectory(at: self.folder, withIntermediateDirectories: true)
-        layouts = [bundled]
+        layouts = bundled
     }
 
     @discardableResult public func reload() throws -> [String] {
-        var loaded = [bundled]
+        var loaded = bundled
         var paths: [String: URL] = [:]
         var notices: [String] = []
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -37,7 +37,7 @@ public final class LayoutStore: LayoutProvider {
         return notices
     }
 
-    public func currentLayout() -> Layout { layouts.first { $0.id == selectedID } ?? bundled }
+    public func currentLayout() -> Layout { layouts.first { $0.id == selectedID } ?? bundled[0] }
 
     public func select(_ id: String) {
         guard layouts.contains(where: { $0.id == id }) else { return }
@@ -45,7 +45,7 @@ public final class LayoutStore: LayoutProvider {
     }
 
     public func save(_ layout: Layout) throws {
-        guard layout.id != bundled.id else { throw LayoutError.invalid("Save the bundled layout as a new layout.") }
+        guard !layout.isBuiltIn else { throw LayoutError.invalid("Save the bundled layout as a new layout.") }
         let data = try layout.encoded()
         let existing = layouts.firstIndex { $0.id == layout.id }
         let source = sources[layout.id]

@@ -11,7 +11,7 @@ public enum Button: String, Codable, CaseIterable {
 }
 
 public enum Modifier: String, Codable, CaseIterable {
-    case control, option, shift, command
+    case control, option, shift, command, fn
 
     var flag: CGEventFlags {
         switch self {
@@ -19,6 +19,7 @@ public enum Modifier: String, Codable, CaseIterable {
         case .option: return .maskAlternate
         case .shift: return .maskShift
         case .command: return .maskCommand
+        case .fn: return .maskSecondaryFn
         }
     }
 }
@@ -81,8 +82,9 @@ public struct LayoutAction: RawRepresentable, Codable, Hashable, CaseIterable {
     public static let rexMovePaneRight = Self(rawValue: "rexMovePaneRight")
     public static let rexMovePaneUp = Self(rawValue: "rexMovePaneUp")
     public static let rexMovePaneDown = Self(rawValue: "rexMovePaneDown")
+    public static let claudeAttention = Self(rawValue: "claudeAttention")
     public static let cheatsheet = Self(rawValue: "cheatsheet")
-    public static let allCases: [Self] = [.rexMovePaneLeft, .rexMovePaneRight, .rexMovePaneUp, .rexMovePaneDown, .cheatsheet, .cycleTarget, .paste, .rexQuickTerminal, .quickInput, .dictationHold, .dictationToggle, .rexPreviousTab, .rexNextTab, .rexMoveTab, .rexMoveTabBackward, .rexNewTab, .rexCloseTab, .rexSplitRight, .rexSplitDown, .rexClosePane, .rexPreviousPane, .rexNextPane, .rexPreviousSession, .rexNextSession, .rexZoom, .rexActivity, .rexGoTo, .rexFloat, .rexDirectory, .rexOpenPicker, .rexCopy, .rexMode]
+    public static let allCases: [Self] = [.claudeAttention, .rexMovePaneLeft, .rexMovePaneRight, .rexMovePaneUp, .rexMovePaneDown, .cheatsheet, .cycleTarget, .paste, .rexQuickTerminal, .quickInput, .dictationHold, .dictationToggle, .rexPreviousTab, .rexNextTab, .rexMoveTab, .rexMoveTabBackward, .rexNewTab, .rexCloseTab, .rexSplitRight, .rexSplitDown, .rexClosePane, .rexPreviousPane, .rexNextPane, .rexPreviousSession, .rexNextSession, .rexZoom, .rexActivity, .rexGoTo, .rexFloat, .rexDirectory, .rexOpenPicker, .rexCopy, .rexMode]
 }
 
 public struct Binding: Codable, Equatable {
@@ -124,6 +126,9 @@ public struct Layout: Codable, Equatable {
     public var id: String
     public var name: String
     public var apps: [String]
+    public var localOnly: Bool?
+    public var isBuiltIn: Bool { Self.builtInIDs.contains(id) }
+    static let builtInIDs = ["rex-claude", "dualrex-codex", "dualrex-claude"]
     public var bindings: [Binding]
     public var scroll: Bool
     public var flick: Flick?
@@ -194,8 +199,8 @@ public struct Layout: Codable, Equatable {
         return try encoder.encode(self)
     }
 
-    public static func bundled() throws -> Layout {
-        guard let url = Bundle.module.url(forResource: "rex-claude", withExtension: "json", subdirectory: "Layouts") else {
+    public static func bundled(_ resource: String = "rex-claude") throws -> Layout {
+        guard let url = Bundle.module.url(forResource: resource, withExtension: "json", subdirectory: "Layouts") else {
             throw LayoutError.invalid("The bundled layout is missing.")
         }
         return try decode(Data(contentsOf: url))

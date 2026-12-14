@@ -7,12 +7,11 @@ import ServiceManagement
     public let store: LayoutStore
     public let engine: MappingEngine
     public var provider: LayoutProvider
-    /// Pro hooks: a choice above the layouts (e.g. Automatic), whether it is active, extra layout
-    /// tools, extra settings, and items below Settings (e.g. Unlock Pro).
-    public var layoutChoices: [NSMenuItem] = []
-    public var choiceActive: () -> Bool = { false }
-    public var onSelectLayout: (() -> Void)?
     public var layoutTools: [NSMenuItem] = []
+    public var controlName = "Local"
+    public var remoteVoice = false
+    private var sheetContext = ""
+    private var contextLabel: String { controlName + "   ·   " + voiceName }
     public var routingReady: () -> Bool = { true }
     public var routingItems: [NSMenuItem] = []
     public var controllerSetupItems: [NSMenuItem] = []
@@ -23,7 +22,7 @@ import ServiceManagement
     public var proActive = false
     public var extraItems: [NSMenuItem] = []
     public var onLayoutsChanged: (() -> Void)?
-    public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex/blob/main/docs/cheatsheet.pdf")!
+    public static let cheatsheet = URL(string: "https://github.com/tjsousa/dualrex#controller-cheatsheets")!
     private let updates = AppUpdates()
     private lazy var updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "")
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
@@ -34,6 +33,12 @@ import ServiceManagement
     private lazy var localActions = LocalActions { Self.reportActionFailure("Rex Action", $0) }
     private var cheatsheetPanel: NSPanel?
     private var cheatsheetView: PDFView?
+    private var sheetProfile: ControllerProfile?
+    public var controllerProfile: ControllerProfile {
+        if engine.activeController?.extendedGamepad is GCDualShockGamepad { return .dualShock }
+        if engine.activeController?.extendedGamepad is GCDualSenseGamepad { return .dualSense }
+        return ControllerProfile(name: steamControllerName() ?? engine.connected ?? (steamLinkConnected() ? "Gamepad" : nil))
+    }
     private var cheatsheetLayout: Layout?
     public func handleLocalOutput(_ output: BindingOutput, phase: InputPhase) {
         if handleCheatsheetOutput(output, phase: phase) { return }
@@ -41,7 +46,11 @@ import ServiceManagement
             if phase == .press { toggleCheatsheet() }
             return
         }
-        localActions.handle(output, phase: phase)
+        if case .action(let action, _, _) = output, action == .dictationHold || action == .dictationToggle {
+            localActions.handle(localVoice?.resolve(output) ?? output, phase: phase)
+        } else {
+            localActions.handle(output, phase: phase)
+        }
     }
     public func handleCheatsheetOutput(_ output: BindingOutput, phase: InputPhase) -> Bool {
         guard cheatsheetPanel?.isVisible == true else { return false }
@@ -73,7 +82,7 @@ import ServiceManagement
         panel.center(); panel.orderFrontRegardless()
     }
     private func updateCheatsheet() -> Bool {
-        guard let document = LayoutCheatSheet.document(for: engine.layout, artwork: cheatsheetArtwork()), document.pageCount > 0,
+        guard let document = LayoutCheatSheet.document(for: engine.layout, profile: controllerProfile, context: contextLabel, artwork: cheatsheetArtwork()), document.pageCount > 0,
               let panel = cheatsheetPanel else { return false }
         let pdf = cheatsheetView ?? PDFView(frame: panel.contentView?.bounds ?? panel.contentRect(forFrameRect: panel.frame))
         pdf.autoresizingMask = [.width, .height]
@@ -83,6 +92,8 @@ import ServiceManagement
         panel.contentView = pdf
         panel.title = "DualRex \(engine.layout.name) Layout"
         cheatsheetView = pdf
+        sheetContext = contextLabel
+        sheetProfile = controllerProfile
         cheatsheetLayout = engine.layout
         return true
     }
@@ -120,8 +131,9 @@ import ServiceManagement
         updates.start()
         updateItem.target = self
         updateItem.isEnabled = updates.canCheck
-        engine.apply(provider.currentLayout())
-        if cheatsheetPanel?.isVisible == true, cheatsheetLayout != engine.layout { _ = updateCheatsheet() }
+        let hasPad = engine.activeController != nil ? controllerProfile.playStation : !steamLinkConnected()
+        engine.apply(provider.currentLayout().adapted(hasTouchpad: hasPad))
+        if cheatsheetPanel?.isVisible == true, cheatsheetLayout != engine.layout || sheetProfile != controllerProfile || sheetContext != contextLabel { _ = updateCheatsheet() }
         let trusted = lastAccessAllowed
         let steamConnected = steamLinkConnected()
         let usingSteam = steamConnected && engine.activeController == nil && engine.selectedController == nil
@@ -129,6 +141,11 @@ import ServiceManagement
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
         item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
+        // Reparenting rows while AppKit tracks the menu can leave blank space below Quit.
+        guard !trackingMenu else {
+            pendingMenuRefresh = true
+            return
+        }
         toggle.title = engine.enabled ? "Pause" : "Resume"
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         // Keep the native checked state for accessibility and draw its tick in the icon column.
@@ -137,26 +154,32 @@ import ServiceManagement
             ? NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
             : nil
 
-        let automatic = choiceActive()
+        let automatic = proActive
         let layouts = store.layouts.enumerated().map { index, layout in
             let choice = NSMenuItem(title: layout.name, action: #selector(selectLayout), keyEquivalent: index < 9 ? "\(index + 1)" : "")
             if layout.id == "rex-claude" { choice.toolTip = "Bundled layout for Rex and Claude." }
+            if remoteVoice && layout.localOnly == true {
+                choice.action = nil
+                choice.toolTip = "Choose Control → Local to use this layout."
+            }
             choice.target = self; choice.representedObject = layout.id; choice.indentationLevel = 1
             choice.state = !automatic && layout.id == engine.layout.id ? .on : .off
             return choice
         }
         // Reused items still sit in the previous refresh's menus; AppKit aborts if they're added twice.
-        for entry in [toggle, login, updateItem] + layoutChoices + layoutTools + controllerSetupItems + routingItems + settingsItems + extraItems {
+        for entry in [toggle, login, updateItem] + layoutTools + controllerSetupItems + routingItems + settingsItems + extraItems {
             entry.menu?.removeItem(entry)
         }
-        layoutChoices.forEach { $0.indentationLevel = 1 }
         let tools = NSMenu()
         for entry in layoutTools + [
             Self.action("Import…", "square.and.arrow.down", #selector(importLayout), self),
             Self.action("Show in Finder", "folder", #selector(revealLayouts), self), .separator(),
-            Self.action("Default CheatSheet", "doc.richtext", #selector(openCheatsheet), self)] { tools.addItem(entry) }
+            Self.action("Show Cheatsheet", "doc.richtext", #selector(openCheatsheet), self)] { tools.addItem(entry) }
         let more = NSMenuItem(title: "Layouts", action: nil, keyEquivalent: ""); more.submenu = tools
-        more.indentationLevel = 0
+        if automatic {
+            Self.controlTitle(more, label: "Layout", selection: engine.layout.name, ready: true)
+            more.toolTip = "Follows the active app"
+        }
 
         let settings = NSMenu()
         let reset = Self.action("Reset Accessibility Permission…", "arrow.counterclockwise", #selector(resetAccess), self)
@@ -182,7 +205,7 @@ import ServiceManagement
         controllerSettings.submenu = picker
         let routing = routingItems.isEmpty ? [] : [controllerSettings] + routingItems
         let controllerInSettings = routing.isEmpty ? [controllerSettings] : []
-        for entry in [login, reset] + controllerSetupItems + controllerInSettings + settingsItems + [.separator(), updateItem] {
+        for entry in [login] + controllerSetupItems + controllerInSettings + [voiceSettings(), reset] + settingsItems + [.separator(), updateItem] {
             settings.addItem(entry)
         }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings
@@ -201,7 +224,7 @@ import ServiceManagement
                          "", #selector(openBluetooth), self))
         let controls: [NSMenuItem]
         if routingItems.isEmpty {
-            controls = [accessibilityStatus, controller, rexStatus]
+            controls = [controller, localVoiceItem()] + (engine.layout.localOnly == true ? [] : [rexStatus])
         } else {
             let name = engine.connected.map { _ in steamControllerName() ?? engine.connected ?? "Controller" }
             let selection = name ?? (usingSteam ? steamControllerName() ?? "Steam Link" : "None")
@@ -212,7 +235,7 @@ import ServiceManagement
         }
         controls.forEach { $0.indentationLevel = 1 }
         item.menu?.items = [about, toggle, .separator()] + controls + routing
-            + [.separator(), more] + layoutChoices + layouts
+            + [.separator(), more] + (automatic ? [] : layouts)
             + [.separator(), settingsItem] + extraItems
             + [.separator(), NSMenuItem(title: "Quit", action: #selector(NSApp.terminate), keyEquivalent: "q")]
     }
@@ -348,9 +371,20 @@ import ServiceManagement
         refresh()
     }
 
+    private var trackingMenu = false
+    private var pendingMenuRefresh = false
+
+    public func menuDidClose(_ menu: NSMenu) {
+        trackingMenu = false
+        guard pendingMenuRefresh else { return }
+        pendingMenuRefresh = false
+        DispatchQueue.main.async { [weak self] in self?.refresh() }
+    }
+
     public func menuWillOpen(_ menu: NSMenu) {
         reloadLayouts()
         probeAccess()
+        trackingMenu = true
     }
     @objc private func selectController(_ sender: NSMenuItem) {
         let controller = sender.representedObject as? GCController
@@ -367,7 +401,7 @@ import ServiceManagement
         refresh()
     }
     @objc private func selectLayout(_ sender: NSMenuItem) {
-        if let id = sender.representedObject as? String { store.select(id); onSelectLayout?(); refresh() }
+        if let id = sender.representedObject as? String { store.select(id); onLayoutsChanged?(); refresh() }
     }
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
@@ -388,7 +422,7 @@ import ServiceManagement
         ])
     }
     @objc private func revealLayouts() { NSWorkspace.shared.open(store.folder) }
-    @objc private func openCheatsheet() { NSWorkspace.shared.open(Self.cheatsheet) }
+    @objc private func openCheatsheet() { toggleCheatsheet() }
     @objc private func requestAccess() {
         Self.askForAccess()
         probeAccess()
