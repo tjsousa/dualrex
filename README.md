@@ -35,7 +35,7 @@ In Free, **Dictation → Shortcut** uses your layout’s keys. Record your own u
 | Preset | Hold right trigger | Press right stick |
 | --- | --- | --- |
 | [Wispr Flow](https://docs.wisprflow.ai/articles/6391241694-use-flow-hands-free) | Fn | Fn + Space |
-| [Superwhisper](https://superwhisper.com/docs/get-started/quickstart) (Pro) | Right Command | Option + Space |
+| [Superwhisper](https://superwhisper.com/docs/get-started/quickstart) | Right Command | Option + Space |
 
 Remote Rex dictation requires Wispr Flow. If you use Shortcut remotely, match the keys to Wispr Flow.
 
@@ -75,10 +75,10 @@ Click a demo to enlarge it. I use Steam Link on Apple TV with Rex on a separate 
 | --- | :---: | :---: |
 | Local control and cheatsheets | ✓ | ✓ |
 | Custom dictation shortcuts | ✓ | ✓ |
-| Wispr Flow and Superwhisper presets | — | ✓ |
 | Layout import and automatic update checks | ✓ | ✓ |
 | Layout switching | Manual | Automatic |
 | Layout editing | Text editor | Visual editor |
+| Dictation provider presets | — | ✓ |
 | Steam Link controller input | — | ✓ |
 | Remote Rex control | — | ✓ |
 | Remote dictation | — | ✓ |
