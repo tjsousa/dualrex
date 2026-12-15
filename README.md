@@ -14,7 +14,7 @@ RSI got me looking for ways to spend less time at the keyboard. I already had a 
 
 ## Try it on your Mac
 
-Use Codex or Claude Desktop directly, or control terminal sessions in Rex. [Download DualRex 0.3.0](https://github.com/tjsousa/dualrex/releases/tag/v0.3.0) or install it with Homebrew.
+Use Codex or Claude Desktop directly, or control terminal sessions in Rex. [Download DualRex 0.3.1](https://github.com/tjsousa/dualrex/releases/tag/v0.3.1) or install it with Homebrew.
 
 ```sh
 brew install --cask tjsousa/tap/dualrex

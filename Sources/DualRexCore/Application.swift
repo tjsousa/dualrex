@@ -150,9 +150,7 @@ import ServiceManagement
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         // Keep the native checked state for accessibility and draw its tick in the icon column.
         login.onStateImage = NSImage(size: NSSize(width: 1, height: 1))
-        login.image = login.state == .on
-            ? NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
-            : nil
+        Self.setMenuSymbol(login.state == .on ? "checkmark" : "", on: login)
 
         let automatic = proActive
         let layouts = store.layouts.enumerated().map { index, layout in
@@ -330,9 +328,18 @@ import ServiceManagement
         }
     }
 
+    public static func setMenuSymbol(_ symbol: String, on item: NSMenuItem) {
+        item.image = symbol.isEmpty ? nil : NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        // SDK 26 builds can use the public macOS 27 setter at runtime.
+        if #available(macOS 27, *), item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
+            item.setValue(1, forKey: "preferredImageVisibility") // NSMenuItem.ImageVisibility.visible
+        }
+    }
+
     public static func action(_ title: String, _ symbol: String, _ selector: Selector, _ target: AnyObject) -> NSMenuItem {
         let entry = NSMenuItem(title: title, action: selector, keyEquivalent: "")
-        entry.target = target; entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        entry.target = target
+        setMenuSymbol(symbol, on: entry)
         return entry
     }
 
