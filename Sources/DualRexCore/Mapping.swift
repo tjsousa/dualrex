@@ -101,6 +101,7 @@ final class ButtonMapping {
 }
 
 public final class MappingEngine {
+    public var suspended = false { didSet { if oldValue != suspended { rebuild() } } }
     public var enabled = true { didSet { if oldValue != enabled { rebuild() } } }
     public private(set) var layout: Layout
     public private(set) var controllers: [GCController] = []
@@ -161,7 +162,7 @@ public final class MappingEngine {
             externalMappings.removeValue(forKey: button)?.release()
             return
         }
-        guard enabled, activeController == nil, selectedController == nil,
+        guard enabled, !suspended, activeController == nil, selectedController == nil,
               externalMappings[button] == nil,
               let binding = layout.bindings.first(where: { $0.button == button }) else { return }
         let mapping = ButtonMapping(binding, output: { [weak self] in self?.output($0, down: $1, repeated: $2) })
@@ -170,7 +171,7 @@ public final class MappingEngine {
     }
 
     public func externalStick(left: Bool, x: Float, y: Float, layered: Bool = false) {
-        guard enabled, activeController == nil, selectedController == nil else { return }
+        guard enabled, !suspended, activeController == nil, selectedController == nil else { return }
         stickInput(left: left, x: x, y: y, layered: layered)
     }
 
@@ -180,7 +181,7 @@ public final class MappingEngine {
     }
 
     private func stickInput(left: Bool, x: Float, y: Float, layered: Bool) {
-        guard enabled else { return }
+        guard enabled, !suspended else { return }
         let actions = left ? layout.l2LeftStick : layout.l2RightStick
         if layered, let actions {
             if left { externalScrollTimer?.invalidate(); externalScrollTimer = nil }
@@ -245,7 +246,7 @@ public final class MappingEngine {
         cancelExternalInput()
         cleanup.forEach { $0() }; cleanup.removeAll()
         onCancel?()
-        if enabled, let activeController { setup(activeController) }
+        if enabled, !suspended, let activeController { setup(activeController) }
     }
 
     private func setup(_ controller: GCController) {
@@ -260,7 +261,7 @@ public final class MappingEngine {
             }
             let mapping = ButtonMapping(binding, output: { [weak self] in self?.output($0, down: $1, repeated: $2) })
             button.pressedChangedHandler = { [weak self] _, _, pressed in
-                guard let self, self.enabled else { return }
+                guard let self, self.enabled, !self.suspended else { return }
                 if pressed {
                     mapping.press(layered: gamepad.leftTrigger.isPressed)
                 }

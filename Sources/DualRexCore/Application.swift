@@ -28,7 +28,8 @@ import ServiceManagement
     private let updates = AppUpdates()
     private lazy var updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "")
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        menuItem !== updateItem || updates.canCheck
+        if menuItem === toggle { return !engine.suspended }
+        return menuItem !== updateItem || updates.canCheck
     }
     @objc private func checkUpdates() { updates.check() }
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -132,7 +133,7 @@ import ServiceManagement
     public func refresh() {
         agentFeedback.steamConnected = { [weak self] in self?.steamLinkConnected() == true }
         agentFeedback.onSettingsChanged = { [weak self] in self?.refresh() }
-        agentFeedback.update(enabled: true, server: feedbackServer())
+        agentFeedback.update(enabled: !engine.suspended, server: feedbackServer())
         updates.start()
         updateItem.target = self
         updateItem.isEnabled = updates.canCheck
@@ -142,7 +143,7 @@ import ServiceManagement
         let trusted = lastAccessAllowed
         let steamConnected = steamLinkConnected()
         let usingSteam = steamConnected && engine.activeController == nil && engine.selectedController == nil
-        let ready = trusted && (engine.connected != nil || usingSteam) && engine.enabled && routingReady()
+        let ready = trusted && (engine.connected != nil || usingSteam) && engine.enabled && !engine.suspended && routingReady()
         item.button?.image = ready ? Self.activeImage : Self.idleImage
         item.button?.appearsDisabled = !ready
         item.button?.toolTip = ready ? "DualRex · Ready" : "DualRex"
@@ -151,7 +152,7 @@ import ServiceManagement
             pendingMenuRefresh = true
             return
         }
-        toggle.title = engine.enabled ? "Pause" : "Resume"
+        toggle.title = engine.suspended ? "Paused for Game" : (engine.enabled ? "Pause" : "Resume")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         // Keep the native checked state for accessibility and draw its tick in the icon column.
         login.onStateImage = NSImage(size: NSSize(width: 1, height: 1))
