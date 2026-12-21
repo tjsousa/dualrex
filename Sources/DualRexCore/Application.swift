@@ -14,6 +14,8 @@ import ServiceManagement
     private var contextLabel: String { controlName + "   ·   " + voiceName }
     public var routingReady: () -> Bool = { true }
     public var routingItems: [NSMenuItem] = []
+    private let agentFeedback = AgentFeedback()
+    public var feedbackServer: () -> String = { "" }
     public var controllerSetupItems: [NSMenuItem] = []
     public var steamLinkConnected: () -> Bool = { false }
     public var steamControllerName: () -> String? = { nil }
@@ -128,6 +130,9 @@ import ServiceManagement
     }
 
     public func refresh() {
+        agentFeedback.steamConnected = { [weak self] in self?.steamLinkConnected() == true }
+        agentFeedback.onSettingsChanged = { [weak self] in self?.refresh() }
+        agentFeedback.update(enabled: true, server: feedbackServer())
         updates.start()
         updateItem.target = self
         updateItem.isEnabled = updates.canCheck
@@ -165,7 +170,7 @@ import ServiceManagement
             return choice
         }
         // Reused items still sit in the previous refresh's menus; AppKit aborts if they're added twice.
-        for entry in [toggle, login, updateItem] + layoutTools + controllerSetupItems + routingItems + settingsItems + extraItems {
+        for entry in [toggle, login, updateItem, agentFeedback.menuItem] + layoutTools + controllerSetupItems + routingItems + settingsItems + extraItems {
             entry.menu?.removeItem(entry)
         }
         let tools = NSMenu()
@@ -203,7 +208,13 @@ import ServiceManagement
         controllerSettings.submenu = picker
         let routing = routingItems.isEmpty ? [] : [controllerSettings] + routingItems
         let controllerInSettings = routing.isEmpty ? [controllerSettings] : []
-        for entry in [login] + controllerSetupItems + controllerInSettings + [voiceSettings(), reset] + settingsItems + [.separator(), updateItem] {
+        let controllerMenu = NSMenu()
+        for entry in controllerInSettings + [agentFeedback.menuItem] + controllerSetupItems {
+            controllerMenu.addItem(entry)
+        }
+        let controllerOptions = NSMenuItem(title: "Controller", action: nil, keyEquivalent: "")
+        controllerOptions.submenu = controllerMenu
+        for entry in [login, .separator(), controllerOptions, voiceSettings(), reset] + settingsItems + [.separator(), updateItem] {
             settings.addItem(entry)
         }
         let settingsItem = NSMenuItem(title: "Settings", action: nil, keyEquivalent: ""); settingsItem.submenu = settings

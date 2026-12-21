@@ -39,6 +39,10 @@ In Free, **Dictation → Shortcut** uses your layout’s keys. Record your own u
 
 Remote Rex dictation requires Wispr Flow. If you use Shortcut remotely, match the keys to Wispr Flow.
 
+Controller feedback is included in Free. Under **Settings → Controller → Controller Feedback**,
+enable Needs Attention or Response Ready for agents running in local Rex sessions.
+Pro can monitor the selected remote Rex server too. Use Test Controller Feedback to try your controller.
+
 ## Layouts
 
 Pick a layout in the menu (⌘1–⌘9) or paste a shared link under **Layouts → Import…**. [Pro](#free-vs-pro) follows the app you’re using.
