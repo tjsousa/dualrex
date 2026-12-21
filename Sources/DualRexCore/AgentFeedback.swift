@@ -40,7 +40,7 @@ struct AgentTransitions {
     var steamConnected: () -> Bool = { false }
     var onSettingsChanged: (() -> Void)?
     private var allowed = false
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private var retryTimer: Timer?
     private var requestedServer = ""
     private var process: Process?
@@ -61,8 +61,10 @@ struct AgentTransitions {
         return result
     }()
 
-    override init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         super.init()
+        defaults.register(defaults: ["feedback.attention": true, "feedback.ready": true])
         NotificationCenter.default.addObserver(self, selector: #selector(stop),
             name: NSApplication.willTerminateNotification, object: nil)
         retryTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
